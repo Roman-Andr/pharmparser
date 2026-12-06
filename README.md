@@ -51,7 +51,7 @@ cp config.json.example config.json
 {
   "profiles": {
     "Profile 1": {
-      "Аптека 1": "https://tabletka.by/pharmacies/****"  // pharmacy page URL
+      "Аптека 1": "https://tabletka.by/pharmacies/3563"  // pharmacy page URL (id or slug)
     }
   },
   "settings": {
@@ -62,47 +62,43 @@ cp config.json.example config.json
     "colWidth": 50,        // width of the item-name column
     "cellWidth": 15,       // width of a price column
     "diffWidth": 10        // width of a "Разница" column
-  },
-  "request": {
-    "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
-    "headers": {
-      "Cookie": "PHPSESSID=...; _csrf=...; regionId=...; lim-result=5000"
-    },
-    "data": {
-      "sort": "name",
-      "sort_type": "asc",
-      "str": "",
-      "_csrf": "..."
-    }
   }
 }
 ```
 
 The first pharmacy in a profile is the **reference**: every other one is compared against
-it. Values are validated on load, and a bad one names itself — a malformed colour, a
-non-positive width, a pharmacy URL without a numeric id, a `title` Excel would reject as a
-sheet name, or two pharmacies in one profile sharing a display name.
+it. Paste a pharmacy's address straight from the browser: both the old numeric links
+(`https://tabletka.by/pharmacies/3563`) and the slug links the site uses since its 2026
+redesign (`https://tabletka.by/pharmacies/gomelskoe-up-farmaciya-apteka-n195-3/`) work.
+Values are validated on load, and a bad one names itself — a malformed colour, a
+non-positive width, a pharmacy URL without an id or slug, a `title` Excel would reject as
+a sheet name, or two pharmacies in one profile sharing a display name.
 
-### Getting your session cookies
+### No session needed
 
-1. Open [tabletka.by](https://tabletka.by) in your browser
-2. Open DevTools → **Network**
-3. Load any pharmacy's price page
-4. Copy the `Cookie` request header and the `_csrf` value from the request payload
-5. Paste them into `config.json`
+Prices come from the JSON API tabletka.by's own pharmacy page uses
+(`POST /api/drug-availability/drugs-by-pharmacy/`). It needs no login, cookie or CSRF
+token, so there is nothing to copy out of DevTools and nothing that expires.
 
-The cookie must include `lim-result=5000` — the app rewrites that value to page through
-results. Cookies expire; when scraping starts failing, this is the first thing to refresh.
+An optional `request` section overrides the API URL or adds headers; it is normally
+left out:
 
-### Keeping credentials out of the config file
+```jsonc
+"request": {
+  "url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/",
+  "headers": {}
+}
+```
 
-Credentials can come from the environment (or a `.env` file) instead, and take precedence
-over `config.json`:
+A `config.json` written for the pre-2026 site — `request` naming
+`/ajax-request/reload-pharmacy-price` with a `Cookie` and `_csrf` — still loads: that
+section is replaced by the defaults, and the next save drops the stale credentials from
+the file.
+
+### Environment overrides
 
 | Variable | Overrides |
 | --- | --- |
-| `PHARMPARSER_COOKIE` | `request.headers.Cookie` |
-| `PHARMPARSER_CSRF` | `request.data._csrf` |
 | `PHARMPARSER_FILE_NAME` | `settings.fileName` |
 
 `config.json`, `.env` and the cache files are all git-ignored by name. The ignore rule is
@@ -251,15 +247,17 @@ pharmparser-cli --check-update
 
 ## Troubleshooting
 
-**"the session looks expired"** — the cookies in `config.json` have a limited life,
-and this is the failure you will hit most often. Refresh the `Cookie` header and the
-`_csrf` value from DevTools (Network tab, any request the prices page makes) and run
-again. The app fails fast on this rather than retrying, so it takes about a second
-to find out.
+**"tabletka.by refused the request"** — the API answered 400/401/403. It does this
+to requests that do not look like they come from the site's own page, so the most
+likely cause is that the site changed its API again; check for a PharmParser update.
+The app fails fast on this rather than retrying.
 
-**"check the pharmacy URL"** — the endpoint answered 404 for that pharmacy id. The
-URL in the profile must end with the numeric id, as in
-`https://tabletka.by/pharmacies/3563`.
+**"check the pharmacy URL"** — the site does not know that pharmacy slug. Copy the
+address again from the pharmacy's page, as in
+`https://tabletka.by/pharmacies/gomelskoe-up-farmaciya-apteka-n195-3/`.
+
+**A pharmacy shows up with no prices at all** — the API answers an unknown numeric
+id with an empty list rather than an error. Check the id in the URL.
 
 **The report opened without the sort and filter buttons** — the workbook was written
 as `.xlsx` rather than `.xlsm`. Pass `--macros` on the CLI, and check the log for a
@@ -268,11 +266,6 @@ line about the VBA project.
 **Excel warns about macros on first open** — expected. The workbook carries a VBA
 project, and Excel blocks macros in files downloaded from the internet until you
 allow the content, or unblock the file in its properties.
-
-**"Parse workers unavailable"** — parsing fell back to a single process, so the run
-is slower but correct. It happens when the app is embedded in a script with no
-`if __name__ == "__main__":` guard, because worker processes re-import the entry
-module.
 
 ---
 
@@ -312,7 +305,7 @@ their bootloader aborts with *Failed to allocate PyConfig structure* on a 3.14 b
 | --- | --- |
 | GUI | [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) |
 | HTTP | `aiohttp` |
-| Parsing | `beautifulsoup4`, `lxml` |
+| Parsing | `pydantic` (the price API returns JSON) |
 | Config | `pydantic`, `pydantic-settings` |
 | Export | `openpyxl`, `ms-ovba` (VBA project), `pywin32` (optional Windows COM) |
 | Packaging | `pyinstaller` |

@@ -28,9 +28,8 @@ RAW = {
     },
     "settings": {"fileName": "out.xlsx", "title": "Сводка"},
     "request": {
-        "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
-        "headers": {"Cookie": "PHPSESSID=abc; lim-result=5000"},
-        "data": {"_csrf": "token"},
+        "url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/",
+        "headers": {"User-Agent": "PharmParser-test"},
     },
 }
 
@@ -87,7 +86,7 @@ def controller(config_file: Path, tmp_path: Path) -> Controller:
 def test_load_reads_the_configuration(controller: Controller) -> None:
     assert [profile.name for profile in controller.profiles] == ["Основной"]
     assert controller.settings.title == "Сводка"
-    assert controller.request.cookie.startswith("PHPSESSID=")
+    assert controller.request.headers == {"User-Agent": "PharmParser-test"}
 
 
 def test_load_reports_a_missing_file_as_a_config_error(tmp_path: Path) -> None:
@@ -96,7 +95,7 @@ def test_load_reports_a_missing_file_as_a_config_error(tmp_path: Path) -> None:
 
 
 def test_an_empty_configuration_still_offers_one_profile(tmp_path: Path) -> None:
-    config = AppConfig(request=RequestConfig(headers={"Cookie": "x=1"}))
+    config = AppConfig()
     assert [p.name for p in Controller(config, tmp_path / "c.json").profiles] == ["Profile 1"]
 
 
@@ -110,7 +109,7 @@ def test_save_leaves_the_rest_of_the_configuration_alone(controller: Controller,
     controller.save(controller.profiles)
     saved = json.loads(config_file.read_text(encoding="utf-8"))
     assert saved["settings"]["title"] == "Сводка"
-    assert saved["request"]["headers"]["Cookie"].startswith("PHPSESSID=")
+    assert saved["request"]["headers"] == {"User-Agent": "PharmParser-test"}
 
 
 @pytest.mark.parametrize(
@@ -230,6 +229,6 @@ def test_select_profile_lists_what_is_available(controller: Controller) -> None:
 
 
 def test_select_profile_reports_an_empty_configuration(tmp_path: Path) -> None:
-    config = AppConfig(request=RequestConfig(headers={"Cookie": "x=1"}))
+    config = AppConfig()
     with pytest.raises(ConfigError, match="no profiles are configured"):
         Controller(config, tmp_path / "c.json").select_profile(None)

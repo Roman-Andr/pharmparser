@@ -1,0 +1,326 @@
+{
+    "countAll": 6151,
+    "data": [
+        {
+            "uid": 235715,
+            "name": "32 Жемчужины Защита зубов и десен",
+            "slug": "32-zhemchuzhiny-zaschita-zubov-i-desen-opolaskivatel-350ml-modum",
+            "form": "ополаскиватель 350мл N1",
+            "formShort": "ополаскиватель 350мл N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 9.07,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 237951,
+            "name": "32 Жемчужины Карамельная мята 6+",
+            "slug": "32-zhemchuzhiny-karamelnaya-zubnaya-75g-modum",
+            "form": "зубная паста 75г N1",
+            "formShort": "зубная паста 75г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.48,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 237952,
+            "name": "32 Жемчужины Ягодный микс 6+",
+            "slug": "32-zhemchuzhiny-yagodnyy-zubnaya-75g-modum",
+            "form": "зубная паста 75г N1",
+            "formShort": "зубная паста 75г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.48,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 237567,
+            "name": "32 Жемчужины Active care Защита от бактерий и профилактика кариеса",
+            "slug": "32-zhemchuzhiny-active-care-zaschita-zubnaya-100g-modum",
+            "form": "зубная паста 100г N1",
+            "formShort": "зубная паста 100г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.86,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 237568,
+            "name": "32 Жемчужины Active care Здоровые десны и свежее дыхание",
+            "slug": "32-zhemchuzhiny-active-care-zdorovye-desny-zubnaya-100g-modum",
+            "form": "зубная паста 100г N1",
+            "formShort": "зубная паста 100г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.86,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 236627,
+            "name": "32 Жемчужины Herbal Клюква и Витамины",
+            "slug": "32-zhemchuzhiny-herbal-klyukva-i-vitaminy-opolaskivatel-500ml-modum",
+            "form": "ополаскиватель 500мл N1",
+            "formShort": "ополаскиватель 500мл N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 8.64,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 236508,
+            "name": "32 Жемчужины Herbal Семь трав",
+            "slug": "32-zhemchuzhiny-herbal-sem-trav-opolaskivatel-500ml-modum",
+            "form": "ополаскиватель 500мл N1",
+            "formShort": "ополаскиватель 500мл N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 8.64,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 236285,
+            "name": "32 Жемчужины Junior Защита от кариеса Берри смузи от 6 до 12 лет",
+            "slug": "32-zhemchuzhiny-junior-zaschita-ot-kariesa-zubnaya-75g-modum",
+            "form": "зубная паста 75г N1",
+            "formShort": "зубная паста 75г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 3.88,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 235900,
+            "name": "32 Жемчужины Kids Защита молочных зубов Малина от 2 до 6 лет",
+            "slug": "32-zhemchuzhiny-kids-zaschita-molochnyh-zubov-zubnaya-60g-modum",
+            "form": "зубная паста 60г N1",
+            "formShort": "зубная паста 60г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 3.43,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 235897,
+            "name": "32 Жемчужины PRO Whitening Двойное отбеливание",
+            "slug": "32-zhemchuzhiny-pro-whitening-zubnaya-100g-modum",
+            "form": "зубная паста 100г N1",
+            "formShort": "зубная паста 100г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 4.71,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        }
+    ],
+    "countInPage": 10
+}

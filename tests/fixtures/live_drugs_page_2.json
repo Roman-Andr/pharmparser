@@ -1,0 +1,326 @@
+{
+    "countAll": 3462,
+    "data": [
+        {
+            "uid": 238162,
+            "name": "32 Жемчужины Herbal Десять лесных трав",
+            "slug": "32-zhemchuzhiny-herbal-zubnaya-100g-modum-238162",
+            "form": "зубная паста 100г N1",
+            "formShort": "зубная паста 100г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 4.08,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1787691600,
+                    "dateShelf": 1874955600,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 236407,
+            "name": "32 Жемчужины Herbal Семь трав",
+            "slug": "32-zhemchuzhiny-herbal-sem-trav-zubnaya-100g-modum",
+            "form": "зубная паста 100г N1",
+            "formShort": "зубная паста 100г N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 2.65,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1786395600,
+                    "dateShelf": 1872277200,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 236508,
+            "name": "32 Жемчужины Herbal Семь трав",
+            "slug": "32-zhemchuzhiny-herbal-sem-trav-opolaskivatel-500ml-modum",
+            "form": "ополаскиватель 500мл N1",
+            "formShort": "ополаскиватель 500мл N1",
+            "mnf": "Модум",
+            "mnfSlug": "modum",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Беларусь",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 10.1,
+                    "amount": 2,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1792530000,
+                    "dateShelf": 1882904400,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 118335,
+            "name": "5-НТР",
+            "slug": "5-ntr-kapsuly-30-now-foods",
+            "form": "капсулы N30",
+            "formShort": "капсулы N30",
+            "mnf": "Ноу Фудс",
+            "mnfSlug": "now-foods",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "США",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 2,
+            "categoryName": "Витамины и БАДы",
+            "categorySlug": "vitaminy-i-bady",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 39.46,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1756587600,
+                    "dateShelf": 1838149200,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 115347,
+            "name": "5-НТР",
+            "slug": "5-ntr-kapsuly-90-now-foods",
+            "form": "капсулы N90",
+            "formShort": "капсулы N90",
+            "mnf": "Ноу Фудс",
+            "mnfSlug": "now-foods",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "США",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 2,
+            "categoryName": "Витамины и БАДы",
+            "categorySlug": "vitaminy-i-bady",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 101.22,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1756846800,
+                    "dateShelf": 1814389200,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 117585,
+            "name": "9 Месяцев Фолиевая кислота",
+            "slug": "9-mesyacev-folievaya-kislota-tabletki-400mkg-30-valenta",
+            "form": "таблетки покрытые оболочкой 400мкг N30",
+            "formShort": "таблетки покрытые оболочкой 400мкг N30",
+            "mnf": "Валента",
+            "mnfSlug": "valenta",
+            "mnn": "Фолиевая кислота",
+            "mnnSlug": "folievaya-kislota",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 1,
+            "categoryName": "Лекарственные препараты",
+            "categorySlug": "lekarstvennye-preparaty",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 8.01,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1759698000,
+                    "dateShelf": 1830286800,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 117569,
+            "name": "9 Месяцев Фолиевая кислота",
+            "slug": "9-mesyacev-folievaya-kislota-tabletki-400mkg-90-valenta",
+            "form": "таблетки покрытые оболочкой 400мкг N90",
+            "formShort": "таблетки покрытые оболочкой 400мкг N90",
+            "mnf": "Валента",
+            "mnfSlug": "valenta",
+            "mnn": "Фолиевая кислота",
+            "mnnSlug": "folievaya-kislota",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 1,
+            "categoryName": "Лекарственные препараты",
+            "categorySlug": "lekarstvennye-preparaty",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 22.58,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1790715600,
+                    "dateShelf": 1848690000,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 523453,
+            "name": "911 Шампунь с кетоконазолом от перхоти",
+            "slug": "911-shampun-s-ketokonazolom-150ml-mirrolla-ooo",
+            "form": "шампунь 150мл N1",
+            "formShort": "шампунь 150мл N1",
+            "mnf": "Мирролла ООО",
+            "mnfSlug": "mirrolla-ooo",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 12.36,
+                    "amount": 2,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1778014800,
+                    "dateShelf": 1868130000,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 238304,
+            "name": "Absolut Kids Тутти фрутти",
+            "slug": "absolut-kids-tutti-zubnaya-75g-vesna-oao",
+            "form": "зубная паста 75г N1",
+            "formShort": "зубная паста 75г N1",
+            "mnf": "Весна ОАО",
+            "mnfSlug": "vesna-oao",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.96,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1795035600,
+                    "dateShelf": 1848171600,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        },
+        {
+            "uid": 238305,
+            "name": "Absolut Kids Ягодный взрыв",
+            "slug": "absolut-kids-yagodnyy-zubnaya-75g-vesna-oao",
+            "form": "зубная паста 75г N1",
+            "formShort": "зубная паста 75г N1",
+            "mnf": "Весна ОАО",
+            "mnfSlug": "vesna-oao",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 7,
+            "categoryName": "Уход за полостью рта",
+            "categorySlug": "uhod-za-polostyu-rta",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.96,
+                    "amount": 1,
+                    "dateUpdate": "2026-12-06T20:16:56",
+                    "dateSupply": 1795986000,
+                    "dateShelf": 1850677200,
+                    "typeShowPrice": 4,
+                    "typeShowAmount": 3
+                }
+            ]
+        }
+    ],
+    "countInPage": 10
+}

@@ -38,8 +38,8 @@ def load_config(path: Path | None = None) -> AppConfig:
     path = path or config_path()
     if not path.exists():
         raise ConfigError(
-            f"{path} not found. Copy config.json.example to {path.name} and fill in "
-            "your session cookie — see the README."
+            f"{path} not found. Copy config.json.example to {path.name} and add your "
+            "pharmacies — see the README."
         )
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -58,7 +58,7 @@ def save_config(config: AppConfig, path: Path | None = None) -> None:
     """Write the configuration atomically.
 
     The previous implementation truncated the file before writing, so an interrupted
-    save destroyed the user's session cookie along with everything else (A6).
+    save destroyed the user's whole configuration (A6).
     """
     path = path or config_path()
     payload = json.dumps(config.model_dump(), ensure_ascii=False, indent=2)

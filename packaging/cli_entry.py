@@ -1,8 +1,7 @@
 """PyInstaller entry point for the headless CLI. See gui_entry.py for why.
 
-``freeze_support`` matters here as well as in the GUI: the scrape starts a process
-pool for parsing, and a frozen build without this call re-runs the whole program in
-every worker.
+``freeze_support`` is kept as a safeguard: should anything start a process pool, a
+frozen build without this call re-runs the whole program in every worker.
 """
 
 from multiprocessing import freeze_support

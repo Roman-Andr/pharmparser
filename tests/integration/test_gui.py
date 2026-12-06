@@ -40,9 +40,8 @@ CONFIG = {
     "profiles": {"Основной": {"Аптека 1": "https://tabletka.by/pharmacies/111"}},
     "settings": {"fileName": "out.xlsx", "title": "Тест"},
     "request": {
-        "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
-        "headers": {"Cookie": "PHPSESSID=abc; lim-result=5000"},
-        "data": {"_csrf": "token"},
+        "url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/",
+        "headers": {"User-Agent": "PharmParser-test"},
     },
 }
 
@@ -298,7 +297,7 @@ def test_closing_saves_the_edited_profiles(app, config_file: Path) -> None:
     saved = json.loads(config_file.read_text(encoding="utf-8"))
     assert list(saved["profiles"]) == ["Переименованный"]
     assert saved["settings"]["title"] == "Тест"
-    assert saved["request"]["headers"]["Cookie"].startswith("PHPSESSID=")
+    assert saved["request"]["headers"] == {"User-Agent": "PharmParser-test"}
 
 
 # -- updates -----------------------------------------------------------------

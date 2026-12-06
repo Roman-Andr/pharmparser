@@ -1,19 +1,21 @@
-from .client import ClientSessionFactory, PricePage, ScrapeError, TabletkaClient
-from .parser import DrugPrice, merge, parse_page, parse_price
+from .client import ClientSessionFactory, ScrapeError, TabletkaClient
+from .parser import DrugItem, DrugPage, DrugPrice, item_label, merge, parse_items, parse_prices
 from .protocols import PriceSource
 from .service import NoPharmaciesError, collect, scrape_profile
 
 __all__ = [
     "ClientSessionFactory",
+    "DrugItem",
+    "DrugPage",
     "DrugPrice",
     "NoPharmaciesError",
-    "PricePage",
     "PriceSource",
     "ScrapeError",
     "TabletkaClient",
     "collect",
+    "item_label",
     "merge",
-    "parse_page",
-    "parse_price",
+    "parse_items",
+    "parse_prices",
     "scrape_profile",
 ]
