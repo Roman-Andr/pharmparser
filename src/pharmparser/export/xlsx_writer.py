@@ -17,7 +17,7 @@ from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .grids import MIN_STYLED_COLUMNS, Grid
+from .grids import MIN_STYLED_COLUMNS, AnalysisPresentation, Grid
 
 logger = logging.getLogger(__name__)
 
@@ -56,13 +56,19 @@ def _apply_conditional_formatting(grid: Grid, ws: Worksheet) -> None:
         ws.conditional_formatting.add(cells, Rule("cellIs", operator="greaterThan", formula=["0"], dxf=above))
 
 
-def _style_analysis(grid: Grid, ws: Worksheet) -> None:
-    presentation = grid.analysis_presentation
-    if presentation is None:
-        return
+_THIN = Side(style="thin", color=BORDER_COLOUR)
+_BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
 
-    thin = Side(style="thin", color=BORDER_COLOUR)
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+METRIC_LABEL_COLUMNS = (1, 3, 5, 7)
+"""A metric row holds up to four label/value pairs; each label sits left of its value."""
+
+
+def _solid(colour: str) -> PatternFill:
+    return PatternFill("solid", fgColor=colour)
+
+
+def _style_page(grid: Grid, ws: Worksheet, presentation: AnalysisPresentation) -> None:
+    """Sheet-wide view and print settings."""
     ws.sheet_view.showGridLines = False
     ws.sheet_properties.tabColor = TEAL
     ws.freeze_panes = f"A{presentation.table_first_row}"
@@ -70,107 +76,121 @@ def _style_analysis(grid: Grid, ws: Worksheet) -> None:
     ws.page_setup.orientation = "landscape"
     ws.page_setup.fitToWidth = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_area = f"A1:I{grid.last_row}"
-
+    ws.print_area = f"A1:{get_column_letter(grid.width)}{grid.last_row}"
     for min_row, min_col, max_row, max_col in presentation.merged_ranges:
         ws.merge_cells(start_row=min_row, start_column=min_col, end_row=max_row, end_column=max_col)
 
-    title = ws["A1"]
-    title.fill = PatternFill("solid", fgColor=NAVY)
+
+def _style_heading(grid: Grid, ws: Worksheet, presentation: AnalysisPresentation) -> None:
+    """The title banner, then the subtitle: reference pharmacy left, competitor count right."""
+    title = ws.cell(presentation.title_row, 1)
+    title.fill = _solid(NAVY)
     title.font = Font(name="Aptos Display", size=20, bold=True, color=WHITE)
     title.alignment = Alignment(vertical="center")
-    ws.row_dimensions[1].height = 38
+    ws.row_dimensions[presentation.title_row].height = 38
 
     for column in range(1, grid.width + 1):
-        cell = ws.cell(2, column)
-        cell.fill = PatternFill("solid", fgColor=PALE_BLUE)
-        cell.font = Font(name="Aptos", size=11, bold=column in {1, 9}, color=INK)
-        cell.alignment = Alignment(vertical="center", horizontal="right" if column == 9 else "left")
-    ws.row_dimensions[2].height = 28
+        cell = ws.cell(presentation.subtitle_row, column)
+        cell.fill = _solid(PALE_BLUE)
+        cell.font = Font(name="Aptos", size=11, bold=column in {1, grid.width}, color=INK)
+        cell.alignment = Alignment(vertical="center", horizontal="right" if column == grid.width else "left")
+    ws.row_dimensions[presentation.subtitle_row].height = 28
 
+
+def _style_sections(ws: Worksheet, presentation: AnalysisPresentation) -> None:
     for row in presentation.section_rows:
         cell = ws.cell(row, 1)
-        cell.fill = PatternFill("solid", fgColor=TEAL)
+        cell.fill = _solid(TEAL)
         cell.font = Font(name="Aptos Display", size=12, bold=True, color=WHITE)
         cell.alignment = Alignment(vertical="center")
         ws.row_dimensions[row].height = 25
 
+
+def _style_metrics(ws: Worksheet, presentation: AnalysisPresentation) -> None:
+    """Each label/value pair as a small card: muted label, large bold value."""
     for row in presentation.metric_rows:
         ws.row_dimensions[row].height = 38
-        for label_column in (1, 3, 5, 7):
+        for label_column in METRIC_LABEL_COLUMNS:
             label = ws.cell(row, label_column)
             value = ws.cell(row, label_column + 1)
             if label.value is None:
                 continue
             for cell in (label, value):
-                cell.border = border
+                cell.border = _BORDER
                 cell.alignment = Alignment(vertical="center", wrap_text=True)
-            label.fill = PatternFill("solid", fgColor=PALE_BLUE)
+            label.fill = _solid(PALE_BLUE)
             label.font = Font(name="Aptos", size=10, color=MUTED)
-            value.fill = PatternFill("solid", fgColor=WHITE)
+            value.fill = _solid(WHITE)
             value.font = Font(name="Aptos Display", size=15, bold=True, color=NAVY)
             value.alignment = Alignment(horizontal="center", vertical="center")
 
+
+def _style_table(grid: Grid, ws: Worksheet, presentation: AnalysisPresentation) -> None:
+    """The per-competitor breakdown: header, banded rows, filter and colour scale."""
     header_row = presentation.table_header_row
+    first, last = presentation.table_first_row, presentation.table_last_row
     ws.row_dimensions[header_row].height = 38
     for cell in ws[header_row][: grid.width]:
-        cell.fill = PatternFill("solid", fgColor=NAVY)
+        cell.fill = _solid(NAVY)
         cell.font = Font(name="Aptos", size=10, bold=True, color=WHITE)
-        cell.border = border
+        cell.border = _BORDER
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
-    if presentation.table_last_row >= presentation.table_first_row:
-        ws.auto_filter.ref = f"A{header_row}:I{presentation.table_last_row}"
-        for row in range(presentation.table_first_row, presentation.table_last_row + 1):
-            ws.row_dimensions[row].height = 24
-            fill = WHITE if (row - presentation.table_first_row) % 2 == 0 else PALE_BLUE
-            for column in range(1, grid.width + 1):
-                cell = ws.cell(row, column)
-                cell.fill = PatternFill("solid", fgColor=fill)
-                cell.font = Font(name="Aptos", size=10, color=INK)
-                cell.border = border
-                cell.alignment = Alignment(
-                    horizontal="left" if column == 1 else "center",
-                    vertical="center",
-                    wrap_text=column == 1,
-                )
+    if last < first:
+        return
 
-        difference_range = f"I{presentation.table_first_row}:I{presentation.table_last_row}"
+    ws.auto_filter.ref = f"A{header_row}:{get_column_letter(grid.width)}{last}"
+    for row in range(first, last + 1):
+        ws.row_dimensions[row].height = 24
+        fill = WHITE if (row - first) % 2 == 0 else PALE_BLUE
+        for column in range(1, grid.width + 1):
+            cell = ws.cell(row, column)
+            cell.fill = _solid(fill)
+            cell.font = Font(name="Aptos", size=10, color=INK)
+            cell.border = _BORDER
+            cell.alignment = Alignment(
+                horizontal="left" if column == 1 else "center",
+                vertical="center",
+                wrap_text=column == 1,
+            )
+
+    letter = get_column_letter(presentation.table_difference_column)
+    difference_range = f"{letter}{first}:{letter}{last}"
+    for operator, colour in (("greaterThan", PALE_TEAL), ("lessThan", PALE_RED)):
         ws.conditional_formatting.add(
             difference_range,
-            Rule(
-                "cellIs",
-                operator="greaterThan",
-                formula=["0"],
-                dxf=DifferentialStyle(fill=PatternFill("solid", fgColor=PALE_TEAL)),
-            ),
-        )
-        ws.conditional_formatting.add(
-            difference_range,
-            Rule(
-                "cellIs",
-                operator="lessThan",
-                formula=["0"],
-                dxf=DifferentialStyle(fill=PatternFill("solid", fgColor=PALE_RED)),
-            ),
+            Rule("cellIs", operator=operator, formula=["0"], dxf=DifferentialStyle(fill=_solid(colour))),
         )
 
+
+def _style_notes(ws: Worksheet, presentation: AnalysisPresentation) -> None:
     for row in presentation.note_rows:
         cell = ws.cell(row, 1)
         cell.font = Font(name="Aptos", size=9, italic=True, color=MUTED)
         cell.alignment = Alignment(vertical="center", wrap_text=True)
         ws.row_dimensions[row].height = 28
 
-    for cell in ("B5", "D5", "F5", "B6", "F6", "H6", "B9", "D9", "F9", "H9"):
-        ws[cell].number_format = "0"
-    ws["H5"].number_format = '0.00 "BYN"'
-    ws["D6"].number_format = "0.00"
-    ws["B10"].number_format = '0.00 "BYN"'
-    for cell in ("D10", "F10"):
-        ws[cell].number_format = '0.00"%"'
+
+def _apply_number_formats(ws: Worksheet, presentation: AnalysisPresentation) -> None:
+    for row, column, number_format in presentation.number_formats:
+        ws.cell(row, column).number_format = number_format
     for row in range(presentation.table_first_row, presentation.table_last_row + 1):
-        ws.cell(row, 8).number_format = '0.00 "BYN"'
-        ws.cell(row, 9).number_format = '0.00"%"'
+        for column, number_format in presentation.table_number_formats.items():
+            ws.cell(row, column).number_format = number_format
+
+
+def _style_analysis(grid: Grid, ws: Worksheet) -> None:
+    """Dress the dashboard sheet according to its :class:`AnalysisPresentation`."""
+    presentation = grid.analysis_presentation
+    if presentation is None:
+        return
+    _style_page(grid, ws, presentation)
+    _style_heading(grid, ws, presentation)
+    _style_sections(ws, presentation)
+    _style_metrics(ws, presentation)
+    _style_table(grid, ws, presentation)
+    _style_notes(ws, presentation)
+    _apply_number_formats(ws, presentation)
 
 
 def render(grid: Grid, ws: Worksheet) -> None:

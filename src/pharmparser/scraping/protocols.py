@@ -1,6 +1,6 @@
 """The seam between scraping and the rest of the app."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Protocol
 
 from ..config import PharmacyEntry
@@ -17,6 +17,3 @@ class PriceSource(Protocol):
         """Every price the given pharmacy currently lists."""
         ...
 
-
-class ProgressCallback(Protocol):
-    def __call__(self, completed: int, total: int, entries: Sequence[PharmacyEntry]) -> None: ...

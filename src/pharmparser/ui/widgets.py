@@ -7,9 +7,21 @@ on customtkinter (A3).
 
 from __future__ import annotations
 
-from typing import Any
+from tkinter import Event
+from typing import Any, Literal
 
 from customtkinter import CTkEntry
+
+
+def _select_all(event: Event[Any]) -> Literal["break"]:
+    """Select the whole field and stop Tk's default Ctrl+A (go to line start)."""
+    event.widget.select_range(0, "end")
+    event.widget.icursor("end")
+    return "break"
+
+
+def _clear_selection(event: Event[Any]) -> None:
+    event.widget.select_clear()
 
 
 def create_custom_entry(parent: Any, placeholder: str, initial_text: str = "") -> CTkEntry:
@@ -17,6 +29,6 @@ def create_custom_entry(parent: Any, placeholder: str, initial_text: str = "") -
     entry = CTkEntry(parent, placeholder_text=placeholder)
     if initial_text:
         entry.insert(0, initial_text)
-    entry.bind("<Control-a>", lambda e: ["break", e.widget.select_range(0, "end"), e.widget.icursor("end")][0])
-    entry.bind("<Escape>", lambda e: e.widget.select_clear())
+    entry.bind("<Control-a>", _select_all)
+    entry.bind("<Escape>", _clear_selection)
     return entry

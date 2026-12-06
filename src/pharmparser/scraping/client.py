@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
+from contextlib import AbstractAsyncContextManager
 from types import TracebackType
-from typing import Any
 
 import aiohttp
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -83,7 +83,7 @@ class TabletkaClient:
     async def _request[T: BaseModel](
         self,
         what: str,
-        send: Callable[[], Any],
+        send: Callable[[], AbstractAsyncContextManager[aiohttp.ClientResponse]],
         model: type[T],
         explain: Callable[[aiohttp.ClientResponseError], str],
     ) -> T:

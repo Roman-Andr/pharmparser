@@ -23,6 +23,7 @@ from .config import (
     AppConfig,
     ConfigError,
     ExportSettings,
+    PharmacyEntry,
     Profile,
     RequestConfig,
     cache_path,
@@ -38,11 +39,14 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_PROFILE_NAME = "Profile 1"
 
-ScrapeFn = Callable[[RequestConfig, Sequence], PriceTable]
+type ScrapeFn = Callable[[RequestConfig, Sequence[PharmacyEntry]], PriceTable]
 """Injection seam for the scrape, so tests need no network."""
 
+type CachePathFn = Callable[[str], Path]
+"""Profile name -> where that profile's cache lives."""
 
-def _scrape(request: RequestConfig, pharmacies: Sequence) -> PriceTable:
+
+def _scrape(request: RequestConfig, pharmacies: Sequence[PharmacyEntry]) -> PriceTable:
     return asyncio.run(scrape_profile(request, pharmacies))
 
 
@@ -56,7 +60,7 @@ class Controller:
         *,
         exporter: Exporter | None = None,
         scrape: ScrapeFn = _scrape,
-        cache_file: Callable[[str], Path] = cache_path,
+        cache_file: CachePathFn = cache_path,
     ) -> None:
         self.config = config
         self.config_file = config_file
@@ -65,10 +69,17 @@ class Controller:
         self._cache_file = cache_file
 
     @classmethod
-    def load(cls, config_file: Path | None = None, **kwargs: object) -> Controller:
+    def load(
+        cls,
+        config_file: Path | None = None,
+        *,
+        exporter: Exporter | None = None,
+        scrape: ScrapeFn = _scrape,
+        cache_file: CachePathFn = cache_path,
+    ) -> Controller:
         """Read the configuration from disk. Raises ``ConfigError`` with the reason."""
         path = config_file or config_path()
-        return cls(load_config(path), path, **kwargs)  # type: ignore[arg-type]
+        return cls(load_config(path), path, exporter=exporter, scrape=scrape, cache_file=cache_file)
 
     # -- configuration ---------------------------------------------------------
 
@@ -117,7 +128,9 @@ class Controller:
             try:
                 logger.info("Reading cached prices for %r from %s", profile.name, cache)
                 return read_table(cache)
-            except Exception:
+            except (OSError, ValueError):
+                # ValueError covers malformed JSON, a failed validation and a
+                # version mismatch alike: each means "scrape afresh".
                 logger.warning("Ignoring unreadable cache at %s", cache, exc_info=True)
 
         table = self._scrape(self.request, profile.pharmacies)

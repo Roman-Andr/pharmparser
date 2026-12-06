@@ -6,7 +6,7 @@ no COM, no network. Everything here is directly unit-testable.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -61,24 +61,6 @@ class PriceTable(BaseModel):
             pharmacies.append(pharmacy)
             prices[pharmacy.id] = dict(item_prices)
         return cls(pharmacies=tuple(pharmacies), prices=prices)
-
-    @classmethod
-    def from_mapping(cls, names: Sequence[str], data: Mapping[str, Mapping[str, float]]) -> PriceTable:
-        """Adapter for the legacy name-keyed structure produced by ``ParserEngine``.
-
-        Because the legacy structure keys prices by display name, two pharmacies
-        sharing a name are already indistinguishable by the time the data reaches
-        here. Rather than silently dropping one (B14), this refuses the input.
-        Phase 2 threads the real pharmacy ids through the scraper and this adapter
-        goes away.
-        """
-        if len(set(names)) != len(names):
-            duplicates = sorted({name for name in names if list(names).count(name) > 1})
-            raise ValueError(
-                "pharmacy names must be unique until the scraper carries real ids "
-                f"(duplicates: {duplicates})"
-            )
-        return cls.build((Pharmacy(id=name, name=name), data.get(name, {})) for name in names)
 
     @property
     def reference(self) -> Pharmacy:
