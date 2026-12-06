@@ -128,6 +128,25 @@ def test_a_release_without_an_asset_for_us_is_ignored(api: str, monkeypatch: pyt
     assert update.latest_release() is None
 
 
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {"tag_name": "v9.9.9", "assets": [{"name": ASSET}]},
+        {"tag_name": "v9.9.9", "assets": "not a list"},
+    ],
+    ids=["not-an-object", "asset-without-url", "assets-not-a-list"],
+)
+def test_a_malformed_release_is_an_error_not_a_crash(
+    payload: object, api: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whatever GitHub answers, the caller sees an UpdateError, never a KeyError."""
+    Api.payloads = {"/latest": (200, json.dumps(payload).encode())}
+    monkeypatch.setattr(update, "RELEASES_API", f"{api}/latest")
+    with pytest.raises(UpdateError, match="unexpected response"):
+        update.latest_release()
+
+
 def test_an_unreachable_api_is_an_error_not_a_crash(api: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(update, "RELEASES_API", f"{api}/missing")
     with pytest.raises(UpdateError, match="could not reach"):
