@@ -9,6 +9,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # Runner images now ship a system Python 3.14 without tkinter, and uv prefers a
+  # system interpreter when one matches. uv's own builds include tkinter, which the
+  # GUI tests and the packaged GUI binary both need.
+  UV_PYTHON_PREFERENCE: only-managed
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
