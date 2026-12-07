@@ -5,7 +5,6 @@
 
 ### Features
 
-* redesign the desktop window with per-pharmacy progress and live validation ([10f92b3](https://github.com/Roman-Andr/pharmparser/commit/10f92b38120fadf7bd7d9cc4506073b9f43f3b50))
 * redesign the desktop window with per-pharmacy progress and live validation ([7666df7](https://github.com/Roman-Andr/pharmparser/commit/7666df741501674e85b2cfe1e36012d5d2989b3b))
 
 
