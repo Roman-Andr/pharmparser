@@ -61,17 +61,6 @@ def test_pharmacies_may_share_a_display_name_when_ids_differ() -> None:
     assert table.price_of(table.pharmacies[1], "Аспирин") == 6.0
 
 
-def test_legacy_adapter_refuses_duplicate_names() -> None:
-    """B14: the name-keyed structure cannot represent duplicates, so it must not pretend to."""
-    with pytest.raises(ValueError, match="must be unique"):
-        PriceTable.from_mapping(["Аптека", "Аптека"], {"Аптека": {"Аспирин": 5.0}})
-
-
-def test_legacy_adapter_tolerates_a_pharmacy_with_no_prices() -> None:
-    table = PriceTable.from_mapping(["A", "B"], {"A": {"x": 1.0}})
-    assert table.assortment(table.competitors[0]) == 0
-
-
 def test_pharmacy_without_a_prices_entry_is_rejected() -> None:
     with pytest.raises(ValueError, match="no prices supplied"):
         PriceTable(pharmacies=(Pharmacy(id="1", name="A"),), prices={})

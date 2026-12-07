@@ -11,11 +11,11 @@ from pharmparser.cli import main
 from pharmparser.platform_ import supports_excel_macros
 
 from ..endpoint import FakeEndpoint
-from ..pages import page, row
+from ..items import item
 
 
-def PAGE(price: str) -> str:
-    return page(row("Аспирин", "100мг", f"от {price} р.", maker="Bayer"))
+def ITEMS(price: float) -> list[dict]:
+    return [item("Аспирин", "100мг", price, maker="Bayer")]
 
 
 @pytest.fixture
@@ -32,11 +32,7 @@ def config_file(tmp_path: Path, endpoint: FakeEndpoint) -> Path:
                     "Пустой": {},
                 },
                 "settings": {"fileName": "out.xlsx", "title": "Тест"},
-                "request": {
-                    "url": endpoint.url,
-                    "headers": {"Cookie": "PHPSESSID=abc; lim-result=5000"},
-                    "data": {"_csrf": "token"},
-                },
+                "request": {"url": endpoint.url},
             },
             ensure_ascii=False,
         ),
@@ -48,8 +44,8 @@ def config_file(tmp_path: Path, endpoint: FakeEndpoint) -> Path:
 @pytest.fixture
 def two_pharmacies(endpoint: FakeEndpoint) -> FakeEndpoint:
     """Аптека 1 at 5.00, Аптека 2 at 6.50 — a 1.50 difference."""
-    endpoint.serve("111", PAGE("5,00"))
-    endpoint.serve("222", PAGE("6,50"))
+    endpoint.serve("111", ITEMS(5.00))
+    endpoint.serve("222", ITEMS(6.50))
     return endpoint
 
 
@@ -93,12 +89,11 @@ def test_cli_reports_a_scrape_failure(
     assert "could not be parsed" in capsys.readouterr().err
 
 
-def test_env_cookie_reaches_the_request(
-    config_file: Path, tmp_path: Path, two_pharmacies: FakeEndpoint, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("PHARMPARSER_COOKIE", "PHPSESSID=from-env; lim-result=5000")
+def test_no_session_is_sent(config_file: Path, tmp_path: Path, two_pharmacies: FakeEndpoint) -> None:
+    """The price API is public: requests carry an Origin header and no cookie."""
     assert main(["--config", str(config_file), "--output", str(tmp_path / "r.xlsx")]) == 0
-    assert all("from-env" in request.cookie for request in two_pharmacies.requests)
+    assert all("Cookie" not in request.headers for request in two_pharmacies.requests)
+    assert all(request.headers["Origin"] == two_pharmacies.origin for request in two_pharmacies.requests)
 
 
 def test_macros_flag_produces_an_xlsm_without_excel(

@@ -12,6 +12,21 @@ from pharmparser.export.vba import injector
 from .endpoint import FakeEndpoint, running_endpoint
 from .fakes import FakeExcel
 
+PROXY_VARIABLES = ("http_proxy", "https_proxy", "all_proxy", "no_proxy")
+
+
+@pytest.fixture(autouse=True)
+def _no_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the loopback fixtures off any proxy the developer's shell configures.
+
+    urllib honours ``HTTP_PROXY`` but not wildcard ``NO_PROXY`` entries such as
+    ``127.*``, so on such a machine every request to a local stand-in went to the
+    proxy instead and the update tests failed for reasons unrelated to the code.
+    """
+    for name in PROXY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
+
 
 @pytest.fixture
 def settings() -> ExportSettings:

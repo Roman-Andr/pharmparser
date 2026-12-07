@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import logging
 import tempfile
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..config import ExportSettings
 from ..domain import PriceTable
@@ -24,6 +26,9 @@ from ..platform_ import supports_excel_macros
 from .grids import Cell, Grid, build_analysis_grid, build_data_grid, build_grids
 from .protocols import Exporter
 from .xlsx_writer import build_workbook, render, write_grids
+
+if TYPE_CHECKING:
+    from .vba import Button
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +78,9 @@ def export_with_macros(
     return target
 
 
-def _package_macros(plain: Path, built: Path, grids, sheets) -> Path:
+def _package_macros(
+    plain: Path, built: Path, grids: Sequence[Grid], sheets: Mapping[str, Sequence[Button]]
+) -> Path:
     """Compile the macros and staple them onto ``plain`` without Excel."""
     from .vba.ovba import build_project
     from .vba.source import MODULE_NAME, module_source

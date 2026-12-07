@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
+from pydantic import HttpUrl, ValidationError
 
 from pharmparser.config import AppConfig, ConfigError, ExportSettings, PharmacyEntry, Profile, RequestConfig
 from pharmparser.config.env import EnvOverrides
@@ -28,11 +28,21 @@ RAW: dict[str, Any] = {
         "diffWidth": 10,
     },
     "request": {
-        "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
-        "headers": {"Cookie": "PHPSESSID=abc; lim-result=5000"},
-        "data": {"sort": "name", "_csrf": "token"},
+        "url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/",
+        "headers": {},
     },
 }
+
+LEGACY_REQUEST: dict[str, Any] = {
+    "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
+    "headers": {
+        "Cookie": "PHPSESSID=abc; lim-result=5000",
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "host": "tabletka.by",
+    },
+    "data": {"sort": "name", "_csrf": "token"},
+}
+"""A ``request`` section written for the pre-2026 site."""
 
 
 def write(tmp_path: Path, raw: dict[str, Any]) -> Path:
@@ -83,9 +93,23 @@ def test_unknown_settings_key_is_reported() -> None:
         ExportSettings.model_validate({"colWith": 10})
 
 
-def test_pharmacy_url_must_end_with_a_numeric_id() -> None:
-    with pytest.raises(ValidationError, match="numeric pharmacy id"):
-        PharmacyEntry(name="A", url="https://tabletka.by/pharmacies/not-a-number")
+@pytest.mark.parametrize(
+    ("url", "key"),
+    [
+        ("https://tabletka.by/pharmacies/3563", "3563"),
+        ("https://tabletka.by/pharmacies/3563/", "3563"),
+        ("https://tabletka.by/pharmacies/gomelskoe-up-farmaciya-apteka-n195-3/", "gomelskoe-up-farmaciya-apteka-n195-3"),
+    ],
+)
+def test_a_pharmacy_url_may_end_with_an_id_or_a_slug(url: str, key: str) -> None:
+    """Since the 2026 redesign the site links pharmacies by slug rather than id."""
+    assert PharmacyEntry(name="A", url=url).pharmacy_id == key
+
+
+@pytest.mark.parametrize("url", ["https://tabletka.by/pharmacies/Аптека", "https://tabletka.by/pharmacies/a b", "/"])
+def test_a_pharmacy_url_without_an_id_or_slug_is_rejected(url: str) -> None:
+    with pytest.raises(ValidationError, match="id or slug"):
+        PharmacyEntry(name="A", url=url)
 
 
 def test_blank_rows_are_allowed_but_not_scrapable() -> None:
@@ -107,13 +131,44 @@ def test_duplicate_pharmacy_names_in_a_profile_are_rejected() -> None:
         )
 
 
-def test_request_requires_a_cookie() -> None:
-    with pytest.raises(ValidationError, match="Cookie header"):
-        RequestConfig(headers={})
+def test_the_request_section_is_optional() -> None:
+    """The price API needs no session, so there is nothing a user must fill in."""
+    config = AppConfig.model_validate({"profiles": RAW["profiles"]})
+    assert config.request == RequestConfig()
+    assert config.request.endpoint == "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/"
 
 
-def test_request_cookie_lookup_is_case_insensitive() -> None:
-    assert RequestConfig(headers={"cookie": "x=1"}).cookie == "x=1"
+def test_a_legacy_request_section_is_migrated_to_the_new_api() -> None:
+    """Pre-2026 configs name the old HTML endpoint and carry a session.
+
+    None of it applies to the JSON API — the form Content-Type would break it — so
+    the whole section falls back to the defaults.
+    """
+    config = AppConfig.model_validate({**RAW, "request": LEGACY_REQUEST})
+    assert config.request == RequestConfig()
+
+
+def test_a_migrated_config_saves_without_the_stale_credentials(tmp_path: Path) -> None:
+    path = write(tmp_path, {**RAW, "request": LEGACY_REQUEST})
+    save_config(load_config(path), path)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["request"] == RAW["request"]
+    assert "PHPSESSID" not in path.read_text(encoding="utf-8")
+
+
+def test_a_legacy_section_keeps_a_custom_url() -> None:
+    """How a test or a mirror points the client elsewhere survives the migration."""
+    legacy = {**LEGACY_REQUEST, "url": "http://127.0.0.1:8080/api/drug-availability/drugs-by-pharmacy/"}
+    config = AppConfig.model_validate({**RAW, "request": legacy})
+    assert str(config.request.url) == legacy["url"]
+    assert config.request.headers == {}
+
+
+def test_the_origin_and_lookup_url_derive_from_the_api_url() -> None:
+    request = RequestConfig(url=HttpUrl("http://127.0.0.1:8080/api/drug-availability/drugs-by-pharmacy/"))
+    assert request.origin == "http://127.0.0.1:8080"
+    assert request.pharmacy_lookup_url("some-slug") == "http://127.0.0.1:8080/api/pharmacy/display/some-slug"
+    assert RequestConfig().origin == "https://tabletka.by"
 
 
 # -- round trip ---------------------------------------------------------------
@@ -161,22 +216,21 @@ def test_validation_errors_name_the_offending_field(tmp_path: Path) -> None:
 # -- environment overrides -----------------------------------------------------
 
 
-def test_env_overrides_replace_the_cookie(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_env_overrides_replace_the_file_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PHARMPARSER_FILE_NAME", "report.xlsx")
+    assert load_config(write(tmp_path, RAW)).settings.file_name == "report.xlsx"
+
+
+def test_the_retired_session_overrides_are_ignored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``PHARMPARSER_COOKIE``/``_CSRF`` fed the pre-2026 session; a stale one must not break loading."""
     monkeypatch.setenv("PHARMPARSER_COOKIE", "PHPSESSID=from-env")
-    config = load_config(write(tmp_path, RAW))
-    assert config.request.cookie == "PHPSESSID=from-env"
-
-
-def test_env_overrides_replace_the_csrf_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PHARMPARSER_CSRF", "fresh")
-    config = load_config(write(tmp_path, RAW))
-    assert config.request.data["_csrf"] == "fresh"
-    assert config.request.data["sort"] == "name"
+    assert load_config(write(tmp_path, RAW)).request == RequestConfig()
 
 
 def test_absent_env_leaves_the_file_untouched() -> None:
     config = AppConfig.model_validate(RAW)
-    assert EnvOverrides(cookie=None, csrf=None, file_name=None).apply(config) == config
+    assert EnvOverrides(file_name=None).apply(config) == config
 
 
 # -- settings.title (B15) ------------------------------------------------------

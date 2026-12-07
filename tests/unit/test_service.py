@@ -91,3 +91,15 @@ async def test_concurrency_of_zero_is_clamped_not_deadlocked() -> None:
     table = await collect(source, make_entries("A", "B"), concurrency=0)
     assert len(table.pharmacies) == 2
     assert source.peak_in_flight == 1
+
+
+async def test_progress_is_reported_once_per_pharmacy_with_its_outcome() -> None:
+    heard: dict[str, str | None] = {}
+
+    def record(entry: PharmacyEntry, error: BaseException | None) -> None:
+        heard[entry.name] = None if error is None else str(error)
+
+    with pytest.raises(ScrapeError):
+        await collect(FakeSource({"A": {"x": 1.0}}, fail={"B"}), make_entries("A", "B"), on_progress=record)
+
+    assert heard == {"A": None, "B": "boom for B"}

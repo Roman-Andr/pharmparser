@@ -5,8 +5,6 @@ from multiprocessing import freeze_support
 
 
 def main() -> int:
-    from customtkinter import set_appearance_mode, set_default_color_theme
-
     from .config import ConfigError
     from .logging_ import configure as configure_logging
     from .ui import App
@@ -14,9 +12,6 @@ def main() -> int:
     # The packaged Windows binary has no console, so the log file is the only
     # record of a failed run.
     log_file = configure_logging(console=sys.stderr is not None)
-
-    set_appearance_mode("System")
-    set_default_color_theme("blue")
 
     try:
         app = App()

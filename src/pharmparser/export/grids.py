@@ -41,19 +41,39 @@ formatting past ~13 pharmacies.
 ANALYSIS_COLUMNS = 9
 """Columns used by the redesigned analysis dashboard."""
 
+INTEGER_FORMAT = "0"
+DECIMAL_FORMAT = "0.00"
+ROUBLES_FORMAT = '0.00 "BYN"'
+PERCENT_FORMAT = '0.00"%"'
+"""Excel number formats. Values are already rounded; these only fix how they read."""
+
 
 class AnalysisPresentation(BaseModel):
-    """Semantic layout metadata for the styled analysis dashboard."""
+    """Semantic layout metadata for the styled analysis dashboard.
+
+    Every row and cell the writer styles is named here, by the builder that put the
+    content there, so the writer never has to know which row holds what.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    title_row: int
+    subtitle_row: int
     merged_ranges: tuple[tuple[int, int, int, int], ...]
+    """``(first row, first column, last row, last column)``, 1-based and inclusive."""
     section_rows: tuple[int, ...]
     metric_rows: tuple[int, ...]
     table_header_row: int
     table_first_row: int
     table_last_row: int
+    """Equal to ``table_header_row`` when there are no competitors to list."""
+    table_difference_column: int
+    """The breakdown's signed column, colour-scaled like the data sheets."""
     note_rows: tuple[int, ...]
+    number_formats: tuple[tuple[int, int, str], ...] = ()
+    """``(row, column, format)`` for individual cells outside the breakdown table."""
+    table_number_formats: Mapping[int, str] = Field(default_factory=dict)
+    """Format by 1-based column, applied to every row of the breakdown table."""
 
 
 class Grid(BaseModel):
@@ -141,11 +161,105 @@ def build_data_grid(settings: ExportSettings, table: PriceTable, difference: Dif
     )
 
 
+class _DashboardBuilder:
+    """Appends dashboard rows and remembers where each kind of row landed."""
+
+    def __init__(self) -> None:
+        self.rows: list[tuple[Cell, ...]] = []
+        self.merged: list[tuple[int, int, int, int]] = []
+        self.sections: list[int] = []
+        self.metrics: list[int] = []
+        self.notes: list[int] = []
+        self.formats: list[tuple[int, int, str]] = []
+
+    def add(self, *cells: Cell) -> int:
+        """Append one row and return its 1-based number."""
+        self.rows.append(cells)
+        return len(self.rows)
+
+    def blank(self) -> None:
+        self.add()
+
+    def banner(self, text: str) -> int:
+        """A row whose single cell spans the whole dashboard."""
+        row = self.add(text)
+        self.merged.append((row, 1, row, ANALYSIS_COLUMNS))
+        return row
+
+    def section(self, text: str) -> None:
+        self.sections.append(self.banner(text))
+
+    def note(self, text: str) -> None:
+        self.notes.append(self.banner(text))
+
+    def metric_row(self, *metrics: tuple[str, Cell, str]) -> None:
+        """Up to four ``(label, value, number format)`` pairs side by side."""
+        row = self.add(*(cell for label, value, _ in metrics for cell in (label, value)))
+        self.metrics.append(row)
+        for index, (_, _, number_format) in enumerate(metrics):
+            self.formats.append((row, 2 * index + 2, number_format))
+
+
 def build_analysis_grid(settings: ExportSettings, table: PriceTable) -> Grid:
     """Build the presentation-ready market dashboard."""
     summary = summarise(table)
-    breakdown: list[tuple[Cell, ...]] = [
-        (
+    sheet = _DashboardBuilder()
+
+    title_row = sheet.banner("АНАЛИЗ ЦЕН И АССОРТИМЕНТА")
+    subtitle_row = sheet.add(
+        f"Базовая аптека: {summary.reference.name}",
+        *(None,) * 5,
+        "Конкурентов",
+        None,
+        len(summary.competitors),
+    )
+    sheet.merged += [(subtitle_row, 1, subtitle_row, 6), (subtitle_row, 7, subtitle_row, 8)]
+    sheet.blank()
+
+    sheet.section("КЛЮЧЕВЫЕ ПОКАЗАТЕЛИ")
+    sheet.metric_row(
+        ("Ассортимент", summary.assortment, INTEGER_FORMAT),
+        ("Дешевле всех", summary.cheapest_everywhere, INTEGER_FORMAT),
+        ("Уникальные товары", summary.unique_items, INTEGER_FORMAT),
+        ("Средняя цена, BYN", _round_metric(summary.mean_price), ROUBLES_FORMAT),
+    )
+    sheet.metric_row(
+        ("Позиций на рынке", summary.market_assortment, INTEGER_FORMAT),
+        ("Средний ассортимент конкурентов", _round_metric(summary.mean_competitor_assortment), DECIMAL_FORMAT),
+        ("Общих с рынком", summary.shared_market_items, INTEGER_FORMAT),
+        ("Только у конкурентов", summary.competitor_only_items, INTEGER_FORMAT),
+    )
+    sheet.blank()
+
+    sheet.section("ЦЕНОВАЯ ПОЗИЦИЯ")
+    sheet.metric_row(
+        ("Сравнимых пар цен", summary.comparisons, INTEGER_FORMAT),
+        ("У нас дешевле", summary.reference_cheaper, INTEGER_FORMAT),
+        ("У нас дороже", summary.reference_dearer, INTEGER_FORMAT),
+        ("Цена совпадает", summary.equal_prices, INTEGER_FORMAT),
+    )
+    sheet.metric_row(
+        ("Средняя разница, BYN", _round_metric(summary.mean_difference), ROUBLES_FORMAT),
+        ("Средняя разница, %", _round_metric(summary.mean_difference_percent), PERCENT_FORMAT),
+        ("Доля выгодных сравнений, %", _round_metric(summary.advantageous_share), PERCENT_FORMAT),
+    )
+    sheet.note("Положительная разница означает, что цена конкурента выше.")
+    sheet.blank()
+
+    sheet.section("СРАВНЕНИЕ С КОНКУРЕНТАМИ")
+    table_header_row = sheet.add(
+        "Аптека",
+        "Ассортимент",
+        "Общие позиции",
+        "У нас дешевле",
+        "У нас дороже",
+        "Цена равна",
+        "Только у конкурента",
+        "Средняя цена, BYN",
+        "Разница, %",
+    )
+    for stats in summary.competitors:
+        sheet.add(
             stats.pharmacy.name,
             stats.assortment,
             stats.shared,
@@ -156,110 +270,32 @@ def build_analysis_grid(settings: ExportSettings, table: PriceTable) -> Grid:
             _round_metric(stats.mean_price),
             _round_metric(stats.mean_difference_percent),
         )
-        for stats in summary.competitors
-    ]
-    table_header_row = 14
-    table_first_row = table_header_row + 1
-    table_last_row = table_header_row + len(breakdown)
-    note_row = table_last_row + 2
+    table_last_row = len(sheet.rows)
+    sheet.blank()
+    sheet.note(
+        "«Дешевле всех» совпадает с Apply Filters: цена есть у всех конкурентов и каждая разница > 0. "
+        "«Уникальные товары» есть только у базовой аптеки."
+    )
+
     return Grid(
         title=settings.title,
-        rows=(
-            ("АНАЛИЗ ЦЕН И АССОРТИМЕНТА",),
-            (
-                f"Базовая аптека: {summary.reference.name}",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "Конкурентов",
-                None,
-                len(summary.competitors),
-            ),
-            (),
-            ("КЛЮЧЕВЫЕ ПОКАЗАТЕЛИ",),
-            (
-                "Ассортимент",
-                summary.assortment,
-                "Дешевле всех",
-                summary.cheapest_everywhere,
-                "Уникальные товары",
-                summary.unique_items,
-                "Средняя цена, BYN",
-                _round_metric(summary.mean_price),
-            ),
-            (
-                "Позиций на рынке",
-                summary.market_assortment,
-                "Средний ассортимент конкурентов",
-                _round_metric(summary.mean_competitor_assortment),
-                "Общих с рынком",
-                summary.shared_market_items,
-                "Только у конкурентов",
-                summary.competitor_only_items,
-            ),
-            (),
-            ("ЦЕНОВАЯ ПОЗИЦИЯ",),
-            (
-                "Сравнимых пар цен",
-                summary.comparisons,
-                "У нас дешевле",
-                summary.reference_cheaper,
-                "У нас дороже",
-                summary.reference_dearer,
-                "Цена совпадает",
-                summary.equal_prices,
-            ),
-            (
-                "Средняя разница, BYN",
-                _round_metric(summary.mean_difference),
-                "Средняя разница, %",
-                _round_metric(summary.mean_difference_percent),
-                "Доля выгодных сравнений, %",
-                _round_metric(summary.advantageous_share),
-            ),
-            ("Положительная разница означает, что цена конкурента выше.",),
-            (),
-            ("СРАВНЕНИЕ С КОНКУРЕНТАМИ",),
-            (
-                "Аптека",
-                "Ассортимент",
-                "Общие позиции",
-                "У нас дешевле",
-                "У нас дороже",
-                "Цена равна",
-                "Только у конкурента",
-                "Средняя цена, BYN",
-                "Разница, %",
-            ),
-            *breakdown,
-            (),
-            (
-                "«Дешевле всех» совпадает с Apply Filters: цена есть у всех конкурентов и каждая разница > 0. "
-                "«Уникальные товары» есть только у базовой аптеки.",
-            ),
-        ),
+        rows=tuple(sheet.rows),
         width=ANALYSIS_COLUMNS,
         column_widths={1: 30, 2: 15, 3: 22, 4: 17, 5: 17, 6: 15, 7: 22, 8: 20, 9: 16},
         default_column_width=17,
         analysis_presentation=AnalysisPresentation(
-            merged_ranges=(
-                (1, 1, 1, 9),
-                (2, 1, 2, 6),
-                (2, 7, 2, 8),
-                (4, 1, 4, 9),
-                (8, 1, 8, 9),
-                (11, 1, 11, 9),
-                (13, 1, 13, 9),
-                (note_row, 1, note_row, 9),
-            ),
-            section_rows=(4, 8, 13),
-            metric_rows=(5, 6, 9, 10),
+            title_row=title_row,
+            subtitle_row=subtitle_row,
+            merged_ranges=tuple(sheet.merged),
+            section_rows=tuple(sheet.sections),
+            metric_rows=tuple(sheet.metrics),
             table_header_row=table_header_row,
-            table_first_row=table_first_row,
+            table_first_row=table_header_row + 1,
             table_last_row=table_last_row,
-            note_rows=(11, note_row),
+            table_difference_column=ANALYSIS_COLUMNS,
+            note_rows=tuple(sheet.notes),
+            number_formats=tuple(sheet.formats),
+            table_number_formats={8: ROUBLES_FORMAT, 9: PERCENT_FORMAT},
         ),
     )
 

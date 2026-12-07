@@ -21,6 +21,9 @@ FILE_FORMAT = "%(asctime)s %(levelname)-8s %(name)s %(filename)s:%(lineno)d — 
 
 PACKAGE = __name__.split(".")[0]
 
+HANDLER_PREFIX = f"{PACKAGE}."
+"""Names the handlers :func:`configure` installs, so a second call can find them."""
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,7 +55,7 @@ def configure(
     # DEBUG at the root; each handler decides how much of it to keep.
     root.setLevel(logging.DEBUG)
     for handler in list(root.handlers):
-        if getattr(handler, "_pharmparser", False):
+        if (handler.get_name() or "").startswith(HANDLER_PREFIX):
             root.removeHandler(handler)
             handler.close()
 
@@ -60,7 +63,7 @@ def configure(
         stream = logging.StreamHandler()
         stream.setFormatter(logging.Formatter(CONSOLE_FORMAT))
         stream.setLevel(logging.DEBUG if verbose else logging.INFO)
-        stream._pharmparser = True  # type: ignore[attr-defined]
+        stream.set_name(f"{HANDLER_PREFIX}console")
         root.addHandler(stream)
 
     target = path or log_path()
@@ -77,6 +80,6 @@ def configure(
     rotating.setFormatter(logging.Formatter(FILE_FORMAT))
     rotating.setLevel(logging.DEBUG)
     rotating.addFilter(_OwnDebugOnly())
-    rotating._pharmparser = True  # type: ignore[attr-defined]
+    rotating.set_name(f"{HANDLER_PREFIX}file")
     root.addHandler(rotating)
     return target

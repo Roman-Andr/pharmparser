@@ -19,7 +19,6 @@ this is the honest limit of what the check buys.
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
 import re
@@ -30,7 +29,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import __version__
 
@@ -125,39 +124,69 @@ def _fetch(url: str, timeout: int) -> bytes:
         return response.read()
 
 
+class _GitHubAsset(BaseModel):
+    """The part of a release asset the updater reads."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    browser_download_url: str
+
+
+class _GitHubRelease(BaseModel):
+    """The part of ``GET /repos/{repo}/releases/latest`` the updater reads.
+
+    Validated rather than indexed into, so a response of an unexpected shape ends in
+    an :class:`UpdateError` instead of a ``KeyError`` deep inside the check.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    tag_name: str = ""
+    html_url: str | None = None
+    draft: bool = False
+    prerelease: bool = False
+    body: str | None = None
+    assets: list[_GitHubAsset] = Field(default_factory=list)
+
+
 def latest_release(timeout: int = TIMEOUT_SECONDS) -> Release | None:
     """The newest published release, or None when there is nothing usable."""
     try:
-        payload = json.loads(_fetch(RELEASES_API, timeout))
+        body = _fetch(RELEASES_API, timeout)
     except UpdateError:
         raise
-    except Exception as error:  # network down, rate limited, malformed JSON
+    except Exception as error:  # network down, rate limited, TLS failure
         raise UpdateError(f"could not reach GitHub Releases: {error}") from error
 
-    if payload.get("draft") or payload.get("prerelease"):
+    try:
+        payload = _GitHubRelease.model_validate_json(body)
+    except ValidationError as error:
+        raise UpdateError(f"unexpected response from GitHub Releases: {error}") from error
+
+    if payload.draft or payload.prerelease:
         return None
 
-    tag = str(payload.get("tag_name") or "")
-    version = tag.removeprefix("v")
+    tag = payload.tag_name
     if parse_version(tag) is None:
         logger.debug("Ignoring release with an unreadable tag: %r", tag)
         return None
 
-    assets = {asset.get("name"): asset for asset in payload.get("assets") or []}
+    version = tag.removeprefix("v")
+    assets = {asset.name: asset.browser_download_url for asset in payload.assets}
     wanted = asset_name_for(version)
     if wanted not in assets:
         logger.debug("Release %s has no asset named %s", tag, wanted)
         return None
 
-    checksums = assets.get(CHECKSUMS_ASSET)
     return Release(
         version=version,
         tag=tag,
-        page_url=payload.get("html_url") or RELEASES_PAGE,
+        page_url=payload.html_url or RELEASES_PAGE,
         asset_name=wanted,
-        asset_url=assets[wanted]["browser_download_url"],
-        checksums_url=checksums["browser_download_url"] if checksums else None,
-        notes=payload.get("body") or "",
+        asset_url=assets[wanted],
+        checksums_url=assets.get(CHECKSUMS_ASSET),
+        notes=payload.body or "",
     )
 
 

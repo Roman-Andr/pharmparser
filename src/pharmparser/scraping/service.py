@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from ..config import PharmacyEntry, RequestConfig
 from ..domain import Pharmacy, PriceTable
 from .client import ClientSessionFactory, ScrapeError
-from .parallel import parse_pool
 from .protocols import PriceSource
 
 logger = logging.getLogger(__name__)
@@ -23,6 +22,13 @@ crashed outright on an empty profile, because ``Pool(0)`` is an error (B4).
 """
 
 
+type ProgressFn = Callable[[PharmacyEntry, BaseException | None], None]
+"""Told as each pharmacy finishes: the entry, and the error if it failed.
+
+Called on the event loop's thread, so a GUI must marshal it to its own.
+"""
+
+
 class NoPharmaciesError(Exception):
     """Raised when a profile has nothing to scrape."""
 
@@ -32,6 +38,7 @@ async def collect(
     entries: Sequence[PharmacyEntry],
     *,
     concurrency: int = DEFAULT_CONCURRENCY,
+    on_progress: ProgressFn | None = None,
 ) -> PriceTable:
     """Scrape every entry concurrently and assemble a :class:`PriceTable`.
 
@@ -49,7 +56,15 @@ async def collect(
 
     async def run(entry: PharmacyEntry) -> Mapping[str, float]:
         async with semaphore:
-            return await source.prices_for(entry)
+            try:
+                prices = await source.prices_for(entry)
+            except Exception as error:
+                if on_progress is not None:
+                    on_progress(entry, error)
+                raise
+        if on_progress is not None:
+            on_progress(entry, None)
+        return prices
 
     results = await asyncio.gather(*(run(entry) for entry in scrapable), return_exceptions=True)
 
@@ -73,14 +88,8 @@ async def scrape_profile(
     entries: Sequence[PharmacyEntry],
     *,
     concurrency: int = DEFAULT_CONCURRENCY,
+    on_progress: ProgressFn | None = None,
 ) -> PriceTable:
-    """Open a session and scrape one profile's worth of pharmacies.
-
-    Parsing runs on a small process pool, because it is CPU-bound and would
-    otherwise serialise the whole scrape inside the event loop; see
-    :mod:`pharmparser.scraping.parallel`.
-    """
-    scrapable = sum(1 for entry in entries if entry.is_complete)
-    with parse_pool(scrapable) as pool:
-        async with ClientSessionFactory(request, parse_pool=pool) as client:
-            return await collect(client, entries, concurrency=concurrency)
+    """Open a session and scrape one profile's worth of pharmacies."""
+    async with ClientSessionFactory(request) as client:
+        return await collect(client, entries, concurrency=concurrency, on_progress=on_progress)

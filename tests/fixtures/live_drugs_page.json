@@ -1,0 +1,326 @@
+{
+    "countAll": 4220,
+    "data": [
+        {
+            "uid": 117585,
+            "name": "9 Месяцев Фолиевая кислота",
+            "slug": "9-mesyacev-folievaya-kislota-tabletki-400mkg-30-valenta",
+            "form": "таблетки покрытые оболочкой 400мкг N30",
+            "formShort": "таблетки покрытые оболочкой 400мкг N30",
+            "mnf": "Валента",
+            "mnfSlug": "valenta",
+            "mnn": "Фолиевая кислота",
+            "mnnSlug": "folievaya-kislota",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 1,
+            "categoryName": "Лекарственные препараты",
+            "categorySlug": "lekarstvennye-preparaty",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 10.17,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 506831,
+            "name": "911 Дегтярное жидкое мыло",
+            "slug": "911-degtyarnoe-zhidkoe-mylo-250ml-tvins-tek-zao",
+            "form": "жидкое мыло 250мл N1",
+            "formShort": "жидкое мыло 250мл N1",
+            "mnf": "Твинс Тэк ЗАО",
+            "mnfSlug": "tvins-tek-zao",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 6.84,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 112298,
+            "name": "911 Теймурова паста",
+            "slug": "911-teymurova-pasta-50ml-tvins-tek-zao",
+            "form": "паста 50мл N1",
+            "formShort": "паста 50мл N1",
+            "mnf": "Твинс Тэк ЗАО",
+            "mnfSlug": "tvins-tek-zao",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 4.36,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 109330,
+            "name": "911 Теймурова спрей для ног",
+            "slug": "911-teymurova-sprey-dlya-nog-150ml-tvins-tek-zao",
+            "form": "спрей для наружного применения 150мл N1",
+            "formShort": "спрей для наружного применения 150мл N1",
+            "mnf": "Твинс Тэк ЗАО",
+            "mnfSlug": "tvins-tek-zao",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Россия",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 4.36,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 503423,
+            "name": "A-Derma Biology AC Гель пенящийся очищающий",
+            "slug": "a-derma-biology-ac-gel-penyaschiysya-200ml-laboratories-dermatological-a-derma",
+            "form": "гель 200мл N1",
+            "formShort": "гель 200мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 41.84,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 504838,
+            "name": "A-Derma Biology AC Global Крем для комплексного ухода за проблемной кожей",
+            "slug": "a-derma-biology-ac-global-krem-40ml-laboratories-dermatological-a-derma",
+            "form": "крем 40мл N1",
+            "formShort": "крем 40мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 51.29,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 503419,
+            "name": "A-Derma Biology AC Hydra Крем восстанавливающий",
+            "slug": "a-derma-biology-ac-hydra-krem-40ml-laboratories-dermatological-a-derma",
+            "form": "крем 40мл N1",
+            "formShort": "крем 40мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 47.94,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 504839,
+            "name": "A-Derma Biology AC Perfect Флюид для проблемной кожи",
+            "slug": "a-derma-biology-ac-perfect-flyuid-40ml-laboratories-dermatological-a-derma",
+            "form": "флюид 40мл N1",
+            "formShort": "флюид 40мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 57.36,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 501909,
+            "name": "A-Derma Dermalibour Защитный крем барьер",
+            "slug": "a-derma-dermalibour-zaschitnyy-krem-barer-50ml-laboratories-dermatological-a-derma",
+            "form": "крем 50мл N1",
+            "formShort": "крем 50мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 30.15,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        },
+        {
+            "uid": 502085,
+            "name": "A-Derma Dermalibour+ Cica Восстанавливающий крем для раздраженной кожи",
+            "slug": "a-derma-dermalibour-cica-vosstanavlivayuschiy-krem-50ml-laboratories-dermatological-a-derma",
+            "form": "крем 50мл N1",
+            "formShort": "крем 50мл N1",
+            "mnf": "Лаборатории дерматологии А-Дерма",
+            "mnfSlug": "laboratories-dermatological-a-derma",
+            "mnn": "",
+            "mnnSlug": "",
+            "country": "Франция",
+            "otcRx": 0,
+            "isInKit": false,
+            "divisibility": 0,
+            "numberForm": 0,
+            "categoryId": 6,
+            "categoryName": "Косметика",
+            "categorySlug": "kosmetika",
+            "priceList": [
+                {
+                    "lsNum": 0,
+                    "isFirstPosition": true,
+                    "price": 32.33,
+                    "amount": 0,
+                    "dateUpdate": "2026-12-06T20:46:33",
+                    "dateSupply": 0,
+                    "dateShelf": 0,
+                    "typeShowPrice": 2,
+                    "typeShowAmount": 0
+                }
+            ]
+        }
+    ],
+    "countInPage": 10
+}

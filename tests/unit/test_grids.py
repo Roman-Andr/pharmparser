@@ -179,3 +179,36 @@ def test_analysis_sheet_is_named_after_settings_title(table: PriceTable) -> None
 
 def test_min_styled_columns_is_the_old_alphabet_width() -> None:
     assert MIN_STYLED_COLUMNS == 26
+
+
+@pytest.mark.parametrize("competitors", [0, 1, 5])
+def test_analysis_presentation_points_at_the_cells_it_describes(settings: ExportSettings, competitors: int) -> None:
+    """The writer styles by the presentation alone, so every row and cell it names must hold what it claims.
+
+    The writer used to hard-code addresses such as ``B5`` and ``H5``; this keeps the
+    layout and its description from drifting apart as the dashboard changes.
+    """
+    table = PriceTable.build(
+        (Pharmacy(id=str(index), name=f"Аптека {index}"), {"Аспирин": 5.0 + index}) for index in range(competitors + 1)
+    )
+    grid = build_analysis_grid(settings, table)
+    presentation = grid.analysis_presentation
+    assert presentation is not None
+
+    def cell(row: int, column: int) -> object:
+        cells = grid.rows[row - 1]
+        return cells[column - 1] if column <= len(cells) else None
+
+    assert presentation.number_formats
+    for row, column, _ in presentation.number_formats:
+        assert row in presentation.metric_rows
+        assert isinstance(cell(row, column), int | float)
+        assert isinstance(cell(row, column - 1), str)
+    for row in (*presentation.section_rows, *presentation.note_rows, presentation.title_row):
+        assert isinstance(cell(row, 1), str)
+        assert (row, 1, row, grid.width) in presentation.merged_ranges
+    assert presentation.table_last_row - presentation.table_header_row == competitors
+    for row in range(presentation.table_first_row, presentation.table_last_row + 1):
+        for column in presentation.table_number_formats:
+            assert isinstance(cell(row, column), int | float)
+    assert cell(presentation.table_header_row, presentation.table_difference_column) == "Разница, %"

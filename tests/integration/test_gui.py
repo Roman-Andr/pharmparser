@@ -21,13 +21,11 @@ import os
 import sys
 import threading
 import time
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from pharmparser.scraping import ScrapeError
-from pharmparser.ui.entry import DELETE_CONFIRMATION_MS
 
 NEEDS_X11 = sys.platform not in ("win32", "darwin")
 HAS_DISPLAY = not NEEDS_X11 or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
@@ -40,9 +38,8 @@ CONFIG = {
     "profiles": {"Основной": {"Аптека 1": "https://tabletka.by/pharmacies/111"}},
     "settings": {"fileName": "out.xlsx", "title": "Тест"},
     "request": {
-        "url": "https://tabletka.by/ajax-request/reload-pharmacy-price",
-        "headers": {"Cookie": "PHPSESSID=abc; lim-result=5000"},
-        "data": {"_csrf": "token"},
+        "url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/",
+        "headers": {"User-Agent": "PharmParser-test"},
     },
 }
 
@@ -56,13 +53,9 @@ def config_file(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def app(config_file: Path):
-    import customtkinter
-
     from pharmparser.ui import App
 
-    customtkinter.set_appearance_mode("System")
-    customtkinter.set_default_color_theme("blue")
-    window = App(config_file=config_file)
+    window = App(config_file=config_file, check_for_updates=False)
     window.update_idletasks()
     try:
         yield window
@@ -72,11 +65,33 @@ def app(config_file: Path):
             window.destroy()
 
 
+def type_into(field, text: str) -> None:
+    field.delete(0, "end")
+    field.insert(0, text)
+
+
 def test_the_window_builds_from_a_config(app) -> None:
     assert app.title() == "PharmParser"
     assert [profile.name for profile in app.profiles] == ["Основной"]
     assert app.current_profile is not None
     assert len(app.current_profile.entries) == 1
+    assert app.title_field.get() == "Основной"
+    assert app.parse_button.cget("state") == "normal"
+
+
+def test_the_window_opens_dark_and_remembers_a_switch_to_light(app, config_file: Path) -> None:
+    import customtkinter
+
+    from pharmparser.config.ui_state import load_ui_state, ui_state_path
+
+    assert customtkinter.get_appearance_mode() == "Dark"
+
+    app.appearance.set("Светлая")
+    app._appearance_changed("Светлая")
+
+    assert customtkinter.get_appearance_mode() == "Light"
+    assert load_ui_state(ui_state_path(config_file)).appearance == "light"
+    customtkinter.set_appearance_mode("dark")
 
 
 def test_add_and_delete_entry(app) -> None:
@@ -89,63 +104,93 @@ def test_add_and_delete_entry(app) -> None:
     assert len(app.current_profile.entries) == 1
 
 
-def test_entry_delete_requires_two_clicks(app, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_entry_delete_requires_two_clicks(app) -> None:
     app.add_entry()
     first, second = app.current_profile.entries
-    cancelled: list[str] = []
-    monkeypatch.setattr(app, "after", lambda delay, callback: "delete-confirmation")
-    monkeypatch.setattr(app, "after_cancel", cancelled.append)
 
     first.delete_button.invoke()
 
-    assert first.delete_button.cget("text") == "✓"
+    assert first.delete_button.cget("text") == "Удалить?"
     assert app.current_profile.entries == [first, second]
 
     first.delete_button.invoke()
 
     assert app.current_profile.entries == [second]
-    assert cancelled == ["delete-confirmation"]
 
 
-def test_entry_delete_confirmation_expires_after_five_seconds(
-    app, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_an_invalid_row_is_flagged_and_blocks_parsing(app) -> None:
     entry = app.current_profile.entries[0]
-    scheduled: list[tuple[int, Callable[[], None]]] = []
+    type_into(entry.url, "https://tabletka.by/pharmacies/Not_A_Slug")
+    app.current_profile.validate()
 
-    def schedule(delay: int, callback: Callable[[], None]) -> str:
-        scheduled.append((delay, callback))
-        return "delete-confirmation"
+    assert entry.check.status == "invalid"
+    assert entry.hint.winfo_manager() == "grid"
+    assert app.parse_button.cget("state") == "disabled"
 
-    monkeypatch.setattr(app, "after", schedule)
+    type_into(entry.url, "https://tabletka.by/pharmacies/222")
+    app.current_profile.validate()
 
-    entry.request_delete()
-
-    delay, reset = scheduled[0]
-    assert delay == DELETE_CONFIRMATION_MS == 5_000
-    reset()
-    assert entry.delete_button.cget("text") == "✕"
-    assert entry.delete_confirmation_id is None
-    assert app.current_profile.entries == [entry]
+    assert entry.check.status == "ready"
+    assert app.parse_button.cget("state") == "normal"
 
 
-def test_add_and_delete_profile(app) -> None:
-    app.selector.add()
+def test_duplicate_pharmacy_names_are_flagged(app) -> None:
+    second = app.current_profile.add_entry()
+    type_into(second.text, "Аптека 1")
+    type_into(second.url, "https://tabletka.by/pharmacies/222")
+    summary = app.current_profile.validate()
+
+    assert summary.invalid == 2
+    assert app.parse_button.cget("state") == "disabled"
+
+
+def test_add_select_and_delete_profile(app) -> None:
+    app.add_profile()
     app.update_idletasks()
     assert [profile.name for profile in app.profiles] == ["Основной", "Profile 2"]
     assert app.current_profile.name == "Profile 2"
+    assert list(app.selector.buttons) == ["Основной", "Profile 2"]
 
-    app.selector.remove()
+    app.select_profile("Основной")
+    assert app.current_profile.name == "Основной"
+
+    app.remove_profile()
     app.update_idletasks()
+    assert [profile.name for profile in app.profiles] == ["Profile 2"]
+    assert app.current_profile.name == "Profile 2"
+
+
+def test_the_last_profile_cannot_be_deleted(app) -> None:
+    app.remove_profile()
     assert [profile.name for profile in app.profiles] == ["Основной"]
+    assert app.delete_profile_button.cget("state") == "disabled"
 
 
-def test_the_error_dialog_opens_and_clears_the_progress_bar(app) -> None:
+def test_a_profile_is_renamed_from_its_title(app) -> None:
+    app.rename_profile("  Гомель ")
+    assert app.current_profile.name == "Гомель"
+    assert "Гомель" in app.selector.buttons
+
+
+def test_a_clashing_or_blank_rename_is_refused(app) -> None:
+    app.add_profile()
+    app.rename_profile("Основной")
+    assert app.current_profile.name == "Profile 2"
+    assert app.toasts.message == "Профиль «Основной» уже есть"
+
+    app.rename_profile("   ")
+    assert app.current_profile.name == "Profile 2"
+    assert app.title_field.get() == "Profile 2"
+
+
+def test_a_failure_clears_the_progress_bar_and_shows_a_toast(app) -> None:
     app.processing = True
-    app.progress.grid(row=9, column=0)
+    app._show_progress(determinate=False)
     app._failed("a test failure")
     app.update_idletasks()
     assert app.processing is False
+    assert app.toasts.message == "a test failure"
+    assert not app.progress.winfo_ismapped()
 
 
 def run_loop(app, action, timeout: float = 10.0) -> None:
@@ -192,7 +237,7 @@ def test_parse_runs_off_the_main_thread_and_reports_back(
     worked_on: list[str] = []
     opened: list[tuple[Path, str]] = []
 
-    def record_thread(profile, use_cache=False, path=None) -> Path:
+    def record_thread(profile, use_cache=False, path=None, on_progress=None) -> Path:
         worked_on.append(threading.current_thread().name)
         return workbook
 
@@ -214,14 +259,14 @@ def test_parse_passes_the_edited_entries_and_the_cache_choice(
 ) -> None:
     calls: list[tuple] = []
     monkeypatch.setattr("pharmparser.ui.app.open_file", lambda path: None)
-    def record_call(profile, use_cache=False, path=None) -> Path:
+    def record_call(profile, use_cache=False, path=None, on_progress=None) -> Path:
         calls.append((profile, use_cache))
         return tmp_path
 
     monkeypatch.setattr(app.controller, "run", record_call)
 
     def click_with_cache() -> None:
-        app.cache_checkbox.select()
+        app.cache_switch.select()
         app.click()
 
     run_loop(app, click_with_cache)
@@ -235,13 +280,12 @@ def test_a_second_parse_is_ignored_while_one_is_running(app, monkeypatch: pytest
     release = threading.Event()
     calls: list[int] = []
 
-    def blocking_run(profile, use_cache=False, path=None):
+    def blocking_run(profile, use_cache=False, path=None, on_progress=None):
         calls.append(1)
         release.wait(timeout=10)
         raise ScrapeError("done blocking")
 
     monkeypatch.setattr(app.controller, "run", blocking_run)
-    monkeypatch.setattr("pharmparser.ui.app.CTkMessagebox", lambda **kwargs: None)
 
     def click_twice() -> None:
         app.click()
@@ -255,50 +299,83 @@ def test_a_second_parse_is_ignored_while_one_is_running(app, monkeypatch: pytest
 
 def test_a_scrape_failure_reaches_the_dialog(app, monkeypatch: pytest.MonkeyPatch) -> None:
     """B6 through the UI: the error text is the user's only signal."""
-    shown: list[str] = []
-    def fail(profile, use_cache=False, path=None) -> Path:
+    def fail(profile, use_cache=False, path=None, on_progress=None) -> Path:
         raise ScrapeError("tabletka.by said no")
 
     monkeypatch.setattr(app.controller, "run", fail)
-    monkeypatch.setattr("pharmparser.ui.app.CTkMessagebox", lambda **kwargs: shown.append(kwargs["message"]))
 
     run_loop(app, app.click)
 
-    assert shown == ["tabletka.by said no"]
+    assert app.toasts.message == "tabletka.by said no"
 
 
 def test_an_unexpected_failure_is_named_rather_than_hidden(app, monkeypatch: pytest.MonkeyPatch) -> None:
-    shown: list[str] = []
-    def explode(profile, use_cache=False, path=None) -> Path:
+    def explode(profile, use_cache=False, path=None, on_progress=None) -> Path:
         raise ZeroDivisionError("division by zero")
 
     monkeypatch.setattr(app.controller, "run", explode)
-    monkeypatch.setattr("pharmparser.ui.app.CTkMessagebox", lambda **kwargs: shown.append(kwargs["message"]))
 
     run_loop(app, app.click)
 
-    assert shown == ["ZeroDivisionError: division by zero"]
+    assert app.toasts.message == "ZeroDivisionError: division by zero"
 
 
 def test_the_progress_bar_is_cleared_afterwards(app, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("pharmparser.ui.app.open_file", lambda path: None)
-    monkeypatch.setattr(app.controller, "run", lambda profile, use_cache=False, path=None: tmp_path)
+    monkeypatch.setattr(app.controller, "run", lambda profile, use_cache=False, path=None, on_progress=None: tmp_path)
 
     run_loop(app, app.click)
 
     assert app.processing is False
     assert not app.progress.winfo_ismapped()
+    assert app.open_button.winfo_manager() == "grid"
+    assert app.current_profile.entries[0].text.cget("state") == "normal"
+
+
+def test_progress_marks_each_card_as_it_finishes(app, monkeypatch: pytest.MonkeyPatch) -> None:
+    second = app.current_profile.add_entry()
+    type_into(second.text, "Аптека 2")
+    type_into(second.url, "https://tabletka.by/pharmacies/222")
+    app.current_profile.validate()
+    first = app.current_profile.entries[0]
+    seen: list[tuple] = []
+
+    def run(profile, use_cache=False, path=None, on_progress=None) -> Path:
+        on_progress(profile.pharmacies[0], None)
+        on_progress(profile.pharmacies[1], ScrapeError("HTTP 503"))
+        raise ScrapeError("Some pharmacies could not be parsed")
+
+    monkeypatch.setattr(app.controller, "run", run)
+    original = app._progressed
+
+    def spy(name, error):
+        original(name, error)
+        seen.append((name, app._run_done, app.progress.get()))
+
+    monkeypatch.setattr(app, "_progressed", spy)
+
+    run_loop(app, app.click)
+
+    assert [(name, done) for name, done, _ in seen] == [("Аптека 1", 1), ("Аптека 2", 2)]
+    assert seen[-1][2] == pytest.approx(1.0)
+    assert first.run_state == "done"
+    assert second.run_state == "failed"
+    assert second.hint.cget("text") == "HTTP 503"
+
+    type_into(second.url, "https://tabletka.by/pharmacies/333")
+    second._edited()
+    assert second.run_state is None
 
 
 def test_closing_saves_the_edited_profiles(app, config_file: Path) -> None:
     """A6: names the user chose must survive the round trip."""
-    app.profiles[0].name = "Переименованный"
+    app.rename_profile("Переименованный")
     app.on_closing()
 
     saved = json.loads(config_file.read_text(encoding="utf-8"))
     assert list(saved["profiles"]) == ["Переименованный"]
     assert saved["settings"]["title"] == "Тест"
-    assert saved["request"]["headers"]["Cookie"].startswith("PHPSESSID=")
+    assert saved["request"]["headers"] == {"User-Agent": "PharmParser-test"}
 
 
 # -- updates -----------------------------------------------------------------
@@ -337,30 +414,42 @@ def test_a_failed_update_check_is_silent(app, monkeypatch: pytest.MonkeyPatch) -
     assert shown == []
 
 
-def test_declining_an_update_installs_nothing(app, monkeypatch: pytest.MonkeyPatch) -> None:
-    from pharmparser.update import Release
-
-    installed: list[object] = []
-    monkeypatch.setattr("pharmparser.ui.app.CTkMessagebox", lambda **kwargs: _Answer("Later"))
-    monkeypatch.setattr(app, "install_update", lambda release: installed.append(release))
-
-    app.offer_update(
-        Release(
-            version="9.9.9",
-            tag="v9.9.9",
-            page_url="https://github.com/Roman-Andr/pharmparser/releases",
-            asset_name="pharmparser-9.9.9-windows-x64.exe",
-            asset_url="https://github.com/x",
-            checksums_url="https://github.com/y",
-        )
-    )
-
-    assert installed == []
-
-
 class _Answer:
     def __init__(self, answer: str) -> None:
         self._answer = answer
 
     def get(self) -> str:
         return self._answer
+
+
+def test_closing_with_an_invalid_row_asks_before_dropping_the_edits(
+    app, config_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = config_file.read_text(encoding="utf-8")
+    type_into(app.current_profile.entries[0].url, "https://tabletka.by/pharmacies/Not_A_Slug")
+    app.current_profile.validate()
+    monkeypatch.setattr("pharmparser.ui.app.CTkMessagebox", lambda **kwargs: _Answer("Вернуться"))
+
+    app.on_closing()
+
+    assert app.winfo_exists()
+    assert config_file.read_text(encoding="utf-8") == before
+
+
+def test_an_offered_update_installs_only_when_accepted(app, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pharmparser.update import Release
+
+    installed: list[object] = []
+    monkeypatch.setattr(app, "install_update", lambda release: installed.append(release))
+    release = Release(
+        version="9.9.9",
+        tag="v9.9.9",
+        page_url="https://github.com/Roman-Andr/pharmparser/releases",
+        asset_name="pharmparser-9.9.9-windows-x64.exe",
+        asset_url="https://github.com/x",
+        checksums_url="https://github.com/y",
+    )
+
+    app.offer_update(release)
+    assert installed == []
+    assert "9.9.9" in (app.toasts.message or "")

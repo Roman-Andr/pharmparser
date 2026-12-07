@@ -3,11 +3,12 @@
 ``tests/fixtures/real_world_config.json`` is a real configuration with the
 credentials redacted — six profiles, Cyrillic and Latin pharmacy names, names
 carrying trailing and doubled spaces, the same pharmacy id reused across
-profiles, a full browser header set (including a lowercase ``host``, an explicit
-``Content-Type`` alongside form-encoded data and the browser's whole sixteen-key
+profiles, a full browser header set for the pre-2026 endpoint (including a
+lowercase ``host``, a form ``Content-Type`` and the browser's whole sixteen-key
 cookie) and non-default column widths.
 
-These guard the promise that existing config files keep working unchanged.
+These guard the promise that existing config files keep working: profiles and
+settings unchanged, the obsolete ``request`` section migrated to the new API.
 """
 
 import asyncio
@@ -23,22 +24,22 @@ from pharmparser.export import export_with_macros
 from pharmparser.scraping import scrape_profile
 
 from ..endpoint import FakeEndpoint
-from ..pages import page as build_page
-from ..pages import row
+from ..items import item
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "real_world_config.json"
 
 
-def page(price: str) -> str:
-    return build_page(
-        row("Аспирин", "100мг", f"от {price} р.", ls=1),
-        row("Цитрамон", "10шт", f"от {price} р.", ls=2),
-    )
+def items(price: float) -> list[dict]:
+    return [item("Аспирин", "100мг", price, uid=1), item("Цитрамон", "10шт", price, uid=2)]
 
 
 @pytest.fixture
 def config_file(tmp_path: Path, endpoint: FakeEndpoint) -> Path:
-    """The real configuration, pointed at the local endpoint instead of tabletka.by."""
+    """The real configuration, pointed at the local endpoint instead of tabletka.by.
+
+    Only the URL changes; the legacy headers and form data stay, so the migration
+    has to cope with them.
+    """
     path = tmp_path / "config.json"
     raw = json.loads(FIXTURE.read_text(encoding="utf-8"))
     raw["request"]["url"] = endpoint.url
@@ -51,7 +52,7 @@ def served(endpoint: FakeEndpoint, config_file: Path) -> FakeEndpoint:
     """A distinct price per pharmacy, so misalignment would show up in the report."""
     ids = sorted({entry.pharmacy_id for profile in load_config(config_file).profiles for entry in profile.pharmacies})
     for i, pharmacy_id in enumerate(ids):
-        endpoint.serve(pharmacy_id, page(f"{5 + i},00"), price_count=2)
+        endpoint.serve(pharmacy_id, items(5.0 + i))
     return endpoint
 
 
@@ -85,32 +86,36 @@ def test_a_pharmacy_id_may_repeat_across_profiles(config_file: Path) -> None:
     assert "381" in [e.pharmacy_id for e in profiles["Profile 6"].pharmacies]
 
 
-def test_round_trip_is_byte_for_byte_identical(tmp_path: Path) -> None:
-    """Saving must not reorder, rename or drop anything (A6).
+def test_saving_keeps_profiles_and_settings_and_migrates_the_request(tmp_path: Path) -> None:
+    """Saving must not reorder, rename or drop anything the user chose (A6).
 
-    Read straight from the fixture rather than the rewritten copy, so the URL the
-    real file carries — no trailing slash — is part of what must survive (B17).
+    The pre-2026 ``request`` section — old endpoint, session cookie, CSRF token — is
+    replaced by the new API's defaults, which also takes the stale credentials off
+    the disk.
     """
     original = tmp_path / "original.json"
     original.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     out = tmp_path / "saved.json"
     save_config(load_config(original), out)
-    assert json.loads(out.read_text(encoding="utf-8")) == json.loads(
-        FIXTURE.read_text(encoding="utf-8")
-    )
+
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert saved["profiles"] == fixture["profiles"]
+    assert saved["settings"] == fixture["settings"]
+    assert saved["request"] == {"url": "https://tabletka.by/api/drug-availability/drugs-by-pharmacy/", "headers": {}}
 
 
 # -- scraping ------------------------------------------------------------------
 
 
-def test_browser_headers_survive_to_the_request(config_file: Path, tmp_path: Path, served: FakeEndpoint) -> None:
-    """An explicit Content-Type alongside form-encoded data must not be rejected."""
+def test_the_legacy_browser_headers_are_not_sent(config_file: Path, tmp_path: Path, served: FakeEndpoint) -> None:
+    """The old form Content-Type, host and session cookie would only break the JSON API."""
     assert main(["--config", str(config_file), "--output", str(tmp_path / "r.xlsx")]) == 0
 
     sent = served.requests[0]
-    assert sent.headers["Content-Type"] == "application/x-www-form-urlencoded; charset=UTF-8"
-    assert sent.headers["host"] == "tabletka.by"
-    assert "lim-result=5000" in sent.cookie
+    assert sent.headers["Content-Type"] == "application/json"
+    assert sent.headers["Host"].startswith("127.0.0.1")
+    assert "Cookie" not in sent.headers
     assert {request.pharmacy_id for request in served.requests} >= {"3563"}
 
 
@@ -140,19 +145,6 @@ def test_every_profile_can_be_selected(config_file: Path, tmp_path: Path, served
         output = tmp_path / f"{name}.xlsx"
         assert main(["--config", str(config_file), "--profile", name, "--output", str(output)]) == 0
         assert load_workbook(output)["Данные"].max_column == 2 + 2 * (pharmacies - 1)
-
-
-def test_the_whole_browser_cookie_survives_to_the_request(
-    config_file: Path, tmp_path: Path, served: FakeEndpoint
-) -> None:
-    """Only ``lim-result`` is rewritten; the other fifteen cookies travel untouched."""
-    assert main(["--config", str(config_file), "--output", str(tmp_path / "r.xlsx")]) == 0
-
-    configured = load_config(config_file).request.cookie
-    sent = served.requests[0].cookie
-    keys = [cookie.split("=", 1)[0].strip() for cookie in sent.split(";")]
-    assert keys == [cookie.split("=", 1)[0].strip() for cookie in configured.split(";")]
-    assert "region=%D0%93%D0%BE%D0%BC%D0%B5%D0%BB%D1%8C" in sent
 
 
 def test_the_configured_title_names_the_analysis_sheet(
