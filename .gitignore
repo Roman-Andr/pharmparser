@@ -6,6 +6,7 @@
 /config.json
 /data.json
 .cache-*.json
+.pharmparser-ui.json
 .env
 *.xlsm
 *.xlsx

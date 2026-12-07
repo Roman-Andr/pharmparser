@@ -66,7 +66,7 @@ def config_file(tmp_path: Path) -> Path:
 def controller(config_file: Path, tmp_path: Path) -> Controller:
     calls: list[tuple] = []
 
-    def fake_scrape(request: RequestConfig, pharmacies) -> PriceTable:
+    def fake_scrape(request: RequestConfig, pharmacies, on_progress=None) -> PriceTable:
         calls.append((request, tuple(pharmacies)))
         return scraped([entry.name for entry in pharmacies if entry.is_complete])
 
@@ -178,7 +178,7 @@ def test_an_unreadable_cache_falls_back_to_scraping(
 def test_a_scrape_failure_reaches_the_caller(config_file: Path, tmp_path: Path) -> None:
     """B6: failures used to be collected into a list nothing ever appended to."""
 
-    def failing(request, pharmacies):
+    def failing(request, pharmacies, on_progress=None):
         raise ScrapeError("tabletka.by said no")
 
     controller = Controller.load(
@@ -232,3 +232,23 @@ def test_select_profile_reports_an_empty_configuration(tmp_path: Path) -> None:
     config = AppConfig()
     with pytest.raises(ConfigError, match="no profiles are configured"):
         Controller(config, tmp_path / "c.json").select_profile(None)
+
+
+def test_run_hands_the_progress_callback_to_the_scrape(config_file: Path, tmp_path: Path) -> None:
+    heard: list[str] = []
+
+    def scrape(request, pharmacies, on_progress=None) -> PriceTable:
+        for entry in pharmacies:
+            assert on_progress is not None
+            on_progress(entry, None)
+        return scraped([entry.name for entry in pharmacies])
+
+    controller = Controller.load(
+        config_file,
+        exporter=RecordingExporter(tmp_path),
+        scrape=scrape,
+        cache_file=lambda name: tmp_path / f"{name}.json",
+    )
+    controller.run(controller.profiles[0], on_progress=lambda entry, error: heard.append(entry.name))
+
+    assert heard == ["Аптека 1", "Аптека 2"]

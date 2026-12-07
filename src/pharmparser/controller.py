@@ -17,6 +17,7 @@ import asyncio
 import logging
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
+from typing import Protocol
 
 from .cache import read_table, write_table
 from .config import (
@@ -33,21 +34,27 @@ from .config import (
 )
 from .domain import PriceTable
 from .export import Exporter, select_exporter
-from .scraping import scrape_profile
+from .scraping import ProgressFn, scrape_profile
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_PROFILE_NAME = "Profile 1"
 
-type ScrapeFn = Callable[[RequestConfig, Sequence[PharmacyEntry]], PriceTable]
-"""Injection seam for the scrape, so tests need no network."""
+class ScrapeFn(Protocol):
+    """Injection seam for the scrape, so tests need no network."""
+
+    def __call__(
+        self, request: RequestConfig, pharmacies: Sequence[PharmacyEntry], on_progress: ProgressFn | None = None
+    ) -> PriceTable: ...
 
 type CachePathFn = Callable[[str], Path]
 """Profile name -> where that profile's cache lives."""
 
 
-def _scrape(request: RequestConfig, pharmacies: Sequence[PharmacyEntry]) -> PriceTable:
-    return asyncio.run(scrape_profile(request, pharmacies))
+def _scrape(
+    request: RequestConfig, pharmacies: Sequence[PharmacyEntry], on_progress: ProgressFn | None = None
+) -> PriceTable:
+    return asyncio.run(scrape_profile(request, pharmacies, on_progress=on_progress))
 
 
 class Controller:
@@ -112,16 +119,21 @@ class Controller:
 
     # -- use cases -------------------------------------------------------------
 
-    def collect(self, profile: Profile, use_cache: bool = False) -> PriceTable:
+    def collect(
+        self, profile: Profile, use_cache: bool = False, on_progress: ProgressFn | None = None
+    ) -> PriceTable:
         """Prices for one profile, scraped or read from that profile's own cache.
 
         The cache is entirely opt-in, and reading and writing it are the same
         choice (A7): the old code wrote one shared ``data.json`` on every run
         whatever the checkbox said, so switching profile silently reused another
         profile's prices.
+
+        ``on_progress`` hears about each pharmacy as a scrape finishes it; a cache
+        hit scrapes nothing, so it hears nothing.
         """
         if not use_cache:
-            return self._scrape(self.request, profile.pharmacies)
+            return self._scrape(self.request, profile.pharmacies, on_progress)
 
         cache = self._cache_file(profile.name)
         if cache.exists():
@@ -133,7 +145,7 @@ class Controller:
                 # version mismatch alike: each means "scrape afresh".
                 logger.warning("Ignoring unreadable cache at %s", cache, exc_info=True)
 
-        table = self._scrape(self.request, profile.pharmacies)
+        table = self._scrape(self.request, profile.pharmacies, on_progress)
         try:
             cache.parent.mkdir(parents=True, exist_ok=True)
             write_table(table, cache)
@@ -146,9 +158,15 @@ class Controller:
         exporter = self._exporter or select_exporter()
         return exporter.export(self.settings, table, path).absolute()
 
-    def run(self, profile: Profile, use_cache: bool = False, path: Path | None = None) -> Path:
+    def run(
+        self,
+        profile: Profile,
+        use_cache: bool = False,
+        path: Path | None = None,
+        on_progress: ProgressFn | None = None,
+    ) -> Path:
         """The whole job: collect prices and export them. Returns the workbook path."""
-        return self.export(self.collect(profile, use_cache), path)
+        return self.export(self.collect(profile, use_cache, on_progress), path)
 
     def select_profile(self, name: str | None) -> Profile:
         """The named profile, or the first one. Raises ``ConfigError`` if there is none."""

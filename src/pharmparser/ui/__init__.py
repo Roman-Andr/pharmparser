@@ -8,13 +8,14 @@ GUI toolkit into the scraper (A3).
 
 from typing import Any
 
-__all__ = ["App", "Entry", "Profile", "ProfileSelector", "create_custom_entry"]
+__all__ = ["App", "Entry", "Profile", "ProfileSelector", "Toaster", "create_custom_entry"]
 
 _WIDGETS = {
     "App": ".app",
     "Entry": ".entry",
     "Profile": ".profile",
     "ProfileSelector": ".profile_selector",
+    "Toaster": ".widgets",
     "create_custom_entry": ".widgets",
 }
 

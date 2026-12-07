@@ -1,73 +1,79 @@
+"""The window's display-free logic: two-click delete and Russian plurals."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
 
-from pharmparser.ui.entry import DELETE_CONFIRMATION_MS, Entry
+import pytest
+
+from pharmparser.ui.entry import DELETE_CONFIRMATION_MS
+from pharmparser.ui.widgets import ConfirmButton
 
 
-class FakeParent:
-    def __init__(self) -> None:
-        self.delay: int | None = None
-        self.callback: Callable[[], None] | None = None
-        self.cancelled: list[str] = []
+def make_button() -> tuple[Any, dict[str, Any], list[str], list[bool]]:
+    """A ConfirmButton with Tk's scheduling and painting replaced by recorders."""
+    button: Any = ConfirmButton.__new__(ConfirmButton)
+    timer: dict[str, Any] = {}
+    cancelled: list[str] = []
+    confirmed: list[bool] = []
 
-    def after(self, delay: int, callback: Callable[[], None]) -> str:
-        self.delay = delay
-        self.callback = callback
+    def after(delay: int, callback: Callable[[], None]) -> str:
+        timer.update(delay=delay, callback=callback)
         return "delete-confirmation"
 
-    def after_cancel(self, confirmation_id: str) -> None:
-        self.cancelled.append(confirmation_id)
+    button.after = after
+    button.after_cancel = cancelled.append
+    button.winfo_exists = lambda: True
+    button.painted = {}
+    button.configure = lambda **style: button.painted.update(style)
+    button._idle_style = {"text": "✕"}
+    button._armed_style = {"text": "Удалить?"}
+    button._on_confirm = lambda: confirmed.append(True)
+    button._timeout_ms = DELETE_CONFIRMATION_MS
+    button.confirmation_id = None
+    return button, timer, cancelled, confirmed
 
 
-class FakeButton:
-    def __init__(self) -> None:
-        self.text = "✕"
+def test_first_click_arms_the_button_for_five_seconds() -> None:
+    button, timer, _cancelled, confirmed = make_button()
 
-    def configure(self, *, text: str) -> None:
-        self.text = text
+    button.request()
 
-
-def make_entry() -> tuple[Any, FakeParent, FakeButton, list[Any]]:
-    parent = FakeParent()
-    button = FakeButton()
-    deleted: list[Any] = []
-    entry: Any = Entry.__new__(Entry)
-    entry.parent = parent
-    entry.on_delete = deleted.append
-    entry.delete_confirmation_id = None
-    entry.delete_button = button
-    return entry, parent, button, deleted
+    assert button.armed
+    assert button.painted["text"] == "Удалить?"
+    assert timer["delay"] == DELETE_CONFIRMATION_MS == 5_000
+    assert confirmed == []
 
 
-def test_first_delete_click_arms_confirmation_for_five_seconds() -> None:
-    entry, parent, button, deleted = make_entry()
+def test_an_expired_confirmation_disarms_without_deleting() -> None:
+    button, timer, _cancelled, confirmed = make_button()
+    button.request()
 
-    entry.request_delete()
+    timer["callback"]()
 
-    assert button.text == "✓"
-    assert parent.delay == DELETE_CONFIRMATION_MS == 5_000
-    assert deleted == []
-
-
-def test_delete_confirmation_expires_without_removing_the_entry() -> None:
-    entry, parent, button, deleted = make_entry()
-    entry.request_delete()
-    assert parent.callback is not None
-
-    parent.callback()
-
-    assert button.text == "✕"
-    assert entry.delete_confirmation_id is None
-    assert deleted == []
+    assert not button.armed
+    assert button.painted["text"] == "✕"
+    assert confirmed == []
 
 
-def test_second_delete_click_removes_the_entry() -> None:
-    entry, parent, _button, deleted = make_entry()
-    entry.request_delete()
+def test_a_second_click_confirms_and_cancels_the_timer() -> None:
+    button, _timer, cancelled, confirmed = make_button()
+    button.request()
 
-    entry.request_delete()
+    button.request()
 
-    assert deleted == [entry]
-    assert parent.cancelled == ["delete-confirmation"]
+    assert confirmed == [True]
+    assert cancelled == ["delete-confirmation"]
+    assert not button.armed
+    assert button.painted["text"] == "✕"
+
+
+@pytest.mark.parametrize(
+    ("count", "word"),
+    [(1, "аптека"), (2, "аптеки"), (4, "аптеки"), (5, "аптек"), (11, "аптек"), (12, "аптек"), (21, "аптека"), (22, "аптеки")],
+)
+def test_pharmacy_counts_agree_in_russian(count: int, word: str) -> None:
+    from pharmparser.ui.app import pharmacies
+
+    assert pharmacies(count) == f"{count} {word}"

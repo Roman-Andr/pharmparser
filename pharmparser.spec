@@ -36,6 +36,7 @@ hiddenimports = [
     "pharmparser.ui.entry",
     "pharmparser.ui.profile",
     "pharmparser.ui.profile_selector",
+    "pharmparser.ui.theme",
     "pharmparser.ui.widgets",
 ]
 

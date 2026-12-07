@@ -114,9 +114,17 @@ uv run pharmparser        # GUI (same as: uv run python -m pharmparser)
 uv run pharmparser-cli    # headless
 ```
 
-In the GUI: pick or create a profile, fill in pharmacy names and URLs, press **Parse**.
-The workbook opens when it is ready. Tick **Cache** to reuse the last scrape for that
-profile instead of hitting the network — the cache is per profile and entirely opt-in.
+In the GUI: pick or create a profile in the sidebar (click its title to rename it),
+add pharmacy cards with a name and a tabletka.by URL, and press **Собрать цены**
+(or <kbd>F5</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd>; <kbd>Ctrl</kbd>+<kbd>N</kbd> adds a
+pharmacy). Rows are checked as you type — an invalid URL or a repeated name is marked
+red and blocks the run — and each card shows its own progress while prices are
+collected. The workbook opens when it is ready, and **Открыть отчёт** reopens it.
+
+Turn on **Брать цены из кэша** to reuse the last scrape for that profile instead of
+hitting the network — the cache is per profile and entirely opt-in. The window starts
+in the dark theme; the theme and the cache switch are remembered in
+`.pharmparser-ui.json` beside `config.json`, which never changes for them.
 
 The CLI runs the same pipeline:
 
@@ -175,7 +183,7 @@ pharmparser/
 │   ├── cache.py               # per-profile scrape cache
 │   ├── logging_.py            # console + rotating file logging
 │   ├── platform_.py           # OS capability probes
-│   └── ui/                    # CustomTkinter windows and widgets
+│   └── ui/                    # CustomTkinter window, widgets and design tokens
 ├── packaging/                 # PyInstaller entry points
 ├── tests/                     # unit, integration, fixtures
 ├── docs/REFACTOR_PLAN.md      # findings, target architecture, phase outcomes
