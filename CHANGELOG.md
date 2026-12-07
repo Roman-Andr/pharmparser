@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.0](https://github.com/Roman-Andr/pharmparser/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+
+### Features
+
+* redesign the desktop window with per-pharmacy progress and live validation ([10f92b3](https://github.com/Roman-Andr/pharmparser/commit/10f92b38120fadf7bd7d9cc4506073b9f43f3b50))
+* redesign the desktop window with per-pharmacy progress and live validation ([7666df7](https://github.com/Roman-Andr/pharmparser/commit/7666df741501674e85b2cfe1e36012d5d2989b3b))
+
+
+### Fixes
+
+* **deps:** bump the routine group with 2 updates ([e5e6df7](https://github.com/Roman-Andr/pharmparser/commit/e5e6df744ad7fe01c2ab3d3eaf79580e933a2661))
+* report a malformed GitHub release as an update error ([3980017](https://github.com/Roman-Andr/pharmparser/commit/398001771ffbc811a75290745578318cd9461781))
+* scrape the JSON price API after the tabletka.by redesign ([9fff305](https://github.com/Roman-Andr/pharmparser/commit/9fff3056e2f5413019dcf0540fa6b55f66cead72))
+
+
+### Refactoring
+
+* tighten typing and decouple the dashboard layout from its writer ([5dd0395](https://github.com/Roman-Andr/pharmparser/commit/5dd039524268653ebed717e9d1fa548714dabc26))
+
 ## [0.4.0](https://github.com/Roman-Andr/pharmparser/compare/v0.3.2...v0.4.0) (2026-08-19)
 
 
